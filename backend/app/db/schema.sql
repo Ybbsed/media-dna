@@ -5,7 +5,7 @@ PRAGMA synchronous = NORMAL;
 CREATE TABLE IF NOT EXISTS media_items (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     media_type TEXT NOT NULL CHECK (
-        media_type IN ('game', 'movie', 'series', 'music', 'youtube', 'youtube_short', 'live_tv')
+        media_type IN ('game', 'movie', 'series', 'music', 'youtube', 'youtube_short', 'live_tv', 'twitch')
     ),
     source TEXT NOT NULL,
     external_id TEXT NOT NULL,

@@ -1,5 +1,5 @@
 (() => {
-  console.log("[Media DNA] Twitch Tracker geladen.");
+  console.log("[Media DNA] Twitch Tracker v2 (Kategorie-Split & Mute-Filter) geladen.");
 
   const NON_CHANNEL_PATHS = new Set([
     "", "directory", "downloads", "jobs", "p", "settings", "subscriptions",
@@ -7,11 +7,58 @@
     "following", "browse", "popout", "embed", "login", "signup", "friends",
   ]);
 
+  let flags = { ignored: false, tabMuted: false, ignoreMutedTabs: false };
   let lastTickMs = 0;
   let accumulatedSec = 0;
   let sessionWatchedSec = 0;
-  let lastKey = "";
+  let activeRouteKey = "";
+  let activeCategorySlug = "";
+  let activeSnapshot = null;
   let sentInitial = false;
+  let wasPlaying = false;
+  let tickCount = 0;
+
+  function refreshFlags() {
+    try {
+      chrome.runtime.sendMessage({ type: "MEDIA_DNA_GET_TAB_FLAGS" }, (res) => {
+        if (chrome.runtime.lastError || !res) return;
+        flags = {
+          ignored: Boolean(res.ignored),
+          tabMuted: Boolean(res.tabMuted),
+          ignoreMutedTabs: Boolean(res.ignoreMutedTabs),
+        };
+      });
+    } catch {
+      // Extension reloaded
+    }
+  }
+
+  chrome.runtime.onMessage.addListener((msg) => {
+    if (msg?.type === "MEDIA_DNA_FLAGS_UPDATED") {
+      flags = {
+        ignored: Boolean(msg.ignored),
+        tabMuted: Boolean(msg.tabMuted),
+        ignoreMutedTabs: Boolean(msg.ignoreMutedTabs),
+      };
+      if ((flags.ignored || (flags.ignoreMutedTabs && flags.tabMuted)) && wasPlaying && activeSnapshot) {
+        sendPayload(activeSnapshot, accumulatedSec, sessionWatchedSec, "paused");
+        accumulatedSec = 0;
+        wasPlaying = false;
+      }
+    }
+  });
+
+  refreshFlags();
+
+  function slugify(str) {
+    return (str || "")
+      .toLowerCase()
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 60);
+  }
 
   function parseRoute() {
     const parts = location.pathname.split("/").filter(Boolean);
@@ -81,7 +128,7 @@
     return "";
   }
 
-  function getMetadata(route) {
+  function buildSnapshot(route) {
     const channel =
       pickText([
         '#live-channel-stream-information h1.tw-title',
@@ -103,63 +150,150 @@
       '[data-a-target="stream-game-link"]',
     ]);
 
+    const cleanChannel = channel || "Twitch";
+    const catSlug = slugify(category);
+    const streamKey = route.isVod
+      ? `vod:${route.vodId}`
+      : catSlug
+        ? `live:${cleanChannel.toLowerCase()}::${catSlug}`
+        : `live:${cleanChannel.toLowerCase()}`;
+
     return {
-      channel: channel || "Twitch",
+      streamKey,
+      catSlug,
+      channel: cleanChannel,
       title,
       category,
-      cover_url: findChannelAvatar(channel, route),
+      cover_url: findChannelAvatar(cleanChannel, route),
+      url: location.href,
+      is_vod: route.isVod,
     };
   }
 
-  function sendPayload(route, watchedSec, state) {
-    const meta = getMetadata(route);
-    const key = route.isVod ? `vod:${route.vodId}` : `live:${meta.channel.toLowerCase()}`;
+  function pushStatus(statusObj) {
+    try {
+      chrome.runtime.sendMessage({ type: "MEDIA_DNA_TAB_STATUS", status: statusObj });
+    } catch {
+      // ignore
+    }
+  }
 
-    chrome.runtime.sendMessage({
-      type: "MEDIA_DNA_TWITCH_EVENT",
-      payload: {
-        stream_key: key,
-        channel: meta.channel,
-        title: meta.title,
-        category: meta.category,
-        cover_url: meta.cover_url,
-        url: location.href,
-        is_vod: route.isVod,
-        state,
-        watched_seconds: Math.max(0, Math.round(watchedSec)),
-        position_seconds: Math.round(sessionWatchedSec),
-        duration_seconds: 0,
-      },
-    });
+  function sendPayload(snap, watchedSec, sessionSec, state) {
+    if (!snap) return;
+    try {
+      chrome.runtime.sendMessage({
+        type: "MEDIA_DNA_TWITCH_EVENT",
+        payload: {
+          stream_key: snap.streamKey,
+          channel: snap.channel,
+          title: snap.title,
+          category: snap.category,
+          cover_url: snap.cover_url,
+          url: snap.url,
+          is_vod: snap.is_vod,
+          state,
+          watched_seconds: Math.max(0, Math.round(watchedSec)),
+          position_seconds: Math.round(sessionSec),
+          duration_seconds: 0,
+        },
+      });
+    } catch {
+      // Extension reloaded
+    }
   }
 
   setInterval(() => {
+    tickCount += 1;
+    if (tickCount % 4 === 0) refreshFlags();
+
     const route = parseRoute();
     const video = findActiveVideo();
     const now = Date.now();
 
     if (!route || !video) {
+      if (wasPlaying && activeSnapshot) {
+        sendPayload(activeSnapshot, accumulatedSec, sessionWatchedSec, "paused");
+      }
       lastTickMs = 0;
       accumulatedSec = 0;
+      sessionWatchedSec = 0;
+      wasPlaying = false;
+      activeRouteKey = "";
+      activeCategorySlug = "";
+      activeSnapshot = null;
+      sentInitial = false;
+      pushStatus({ platform: "twitch", active: false, state: "idle", pauseReason: "" });
       return;
     }
 
     const routeKey = route.isVod ? `vod:${route.vodId}` : `live:${route.channelFromUrl.toLowerCase()}`;
-    if (routeKey !== lastKey) {
-      lastKey = routeKey;
+    const snap = buildSnapshot(route);
+
+    // Kanalwechsel
+    if (routeKey !== activeRouteKey) {
+      if (wasPlaying && activeSnapshot) {
+        sendPayload(activeSnapshot, accumulatedSec, sessionWatchedSec, "paused");
+      }
+      activeRouteKey = routeKey;
+      activeCategorySlug = snap.catSlug;
+      activeSnapshot = snap;
       accumulatedSec = 0;
       sessionWatchedSec = 0;
       sentInitial = false;
+      wasPlaying = false;
       lastTickMs = now;
+    } else if (!route.isVod && snap.catSlug && snap.catSlug !== activeCategorySlug) {
+      // Kategorie-Wechsel mitten im Stream
+      if (!sentInitial && !activeCategorySlug) {
+        // Kategorie wurde beim initialen Laden gerade erst nachgeladen
+        activeCategorySlug = snap.catSlug;
+        activeSnapshot = snap;
+      } else {
+        if (accumulatedSec >= 5 || wasPlaying) {
+          sendPayload(activeSnapshot, accumulatedSec, sessionWatchedSec, "paused");
+        }
+        console.log(
+          "[Media DNA] Twitch Kategorie-Wechsel:",
+          activeSnapshot?.category || "(leer)",
+          "->",
+          snap.category
+        );
+        activeCategorySlug = snap.catSlug;
+        activeSnapshot = snap;
+        accumulatedSec = 0;
+        sessionWatchedSec = 0;
+        sentInitial = false;
+        wasPlaying = false;
+        lastTickMs = now;
+      }
+    } else {
+      activeSnapshot = {
+        ...snap,
+        streamKey: activeSnapshot?.streamKey || snap.streamKey,
+      };
     }
 
+    const isMutedBlocked = flags.ignoreMutedTabs && (flags.tabMuted || video.muted || video.volume === 0);
     const isPlaying = !video.paused && !video.ended && video.readyState >= 2;
-    if (!isPlaying) {
-      if (accumulatedSec >= 10) {
-        sendPayload(route, accumulatedSec, "paused");
+
+    if (flags.ignored || isMutedBlocked || !isPlaying) {
+      const pauseReason = flags.ignored ? "ignored" : isMutedBlocked ? "muted" : "";
+      if (wasPlaying || accumulatedSec >= 10) {
+        sendPayload(activeSnapshot, accumulatedSec, sessionWatchedSec, "paused");
       }
       accumulatedSec = 0;
+      wasPlaying = false;
       lastTickMs = now;
+      pushStatus({
+        platform: "twitch",
+        active: false,
+        state: "paused",
+        pauseReason,
+        title: activeSnapshot.title,
+        channel: activeSnapshot.channel,
+        category: activeSnapshot.category,
+        watchedSeconds: Math.round(sessionWatchedSec),
+      });
       return;
     }
 
@@ -169,12 +303,30 @@
       sessionWatchedSec += delta;
     }
     lastTickMs = now;
+    wasPlaying = true;
 
     const threshold = sentInitial ? 30 : 10;
     if (accumulatedSec >= threshold) {
-      sendPayload(route, accumulatedSec, "playing");
+      sendPayload(activeSnapshot, accumulatedSec, sessionWatchedSec, "playing");
       accumulatedSec = 0;
       sentInitial = true;
     }
+
+    pushStatus({
+      platform: "twitch",
+      active: true,
+      state: "playing",
+      pauseReason: "",
+      title: activeSnapshot.title,
+      channel: activeSnapshot.channel,
+      category: activeSnapshot.category,
+      watchedSeconds: Math.round(sessionWatchedSec),
+    });
   }, 5000);
+
+  window.addEventListener("pagehide", () => {
+    if (wasPlaying && activeSnapshot && accumulatedSec >= 5) {
+      sendPayload(activeSnapshot, accumulatedSec, sessionWatchedSec, "paused");
+    }
+  });
 })();
