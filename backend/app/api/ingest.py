@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import secrets
 import threading
 import time
 import httpx
@@ -80,7 +81,7 @@ def ingest_youtube_event(
 
     settings = get_settings()
     if settings.local_ingest_token and settings.local_ingest_token != "changeme-local-token":
-        if x_local_token != settings.local_ingest_token:
+        if not secrets.compare_digest((x_local_token or "").encode(), settings.local_ingest_token.encode()):
             raise HTTPException(status_code=401, detail="Ungueltiger X-Local-Token Header.")
 
     title = ""
@@ -148,7 +149,7 @@ def ingest_youtube_event(
             session_seconds = max(int(existing_ev["duration_seconds"] or 0), int(payload.watched_seconds))
             total_other_seconds = int(
                 conn.execute(
-                    "SELECT COALESCE(SUM(duration_seconds), 0) FROM consumption_events WHERE media_item_id = ? AND id != ?",
+                    "SELECT COALESCE(SUM(duration_seconds), 0) FROM consumption_events WHERE media_item_id = ? AND id != ? AND COALESCE(json_extract(raw_meta_json, '$.duration_known'), 1) != 0",
                     (item_id, existing_ev["id"]),
                 ).fetchone()[0]
                 or 0
@@ -172,7 +173,7 @@ def ingest_youtube_event(
         else:
             total_prev_seconds = int(
                 conn.execute(
-                    "SELECT COALESCE(SUM(duration_seconds), 0) FROM consumption_events WHERE media_item_id = ?",
+                    "SELECT COALESCE(SUM(duration_seconds), 0) FROM consumption_events WHERE media_item_id = ? AND COALESCE(json_extract(raw_meta_json, '$.duration_known'), 1) != 0",
                     (item_id,),
                 ).fetchone()[0]
                 or 0

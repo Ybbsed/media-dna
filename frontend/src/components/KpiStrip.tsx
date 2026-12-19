@@ -1,5 +1,6 @@
 import type { OverviewKpis } from '../types/api'
 import { formatHours, formatInt } from '../lib/format'
+import { useI18n } from '../lib/i18n'
 
 interface Kpi {
   label: string
@@ -8,12 +9,14 @@ interface Kpi {
 }
 
 export function KpiStrip({ kpis, rangeDays }: { kpis: OverviewKpis; rangeDays: number }) {
+  const { t } = useI18n()
+
   const items: Kpi[] = [
-    { label: 'Gesamtzeit', value: formatHours(kpis.total_hours) },
-    { label: 'Aktive Tage', value: formatInt(kpis.active_days), hint: rangeDays > 0 ? `von ${rangeDays}` : undefined },
-    { label: 'Aktuelle Serie', value: formatInt(kpis.current_streak_days), hint: kpis.current_streak_days === 1 ? 'Tag' : 'Tage' },
-    { label: 'Titel', value: formatInt(kpis.unique_titles) },
-    { label: 'Events', value: formatInt(kpis.total_events) },
+    { label: t('kpi.totalTime'), value: formatHours(kpis.total_hours) },
+    { label: t('kpi.activeDays'), value: formatInt(kpis.active_days), hint: rangeDays > 0 ? `${t('kpi.of')} ${rangeDays}` : undefined },
+    { label: t('kpi.currentStreak'), value: formatInt(kpis.current_streak_days), hint: kpis.current_streak_days === 1 ? t('kpi.day') : t('kpi.days') },
+    { label: t('kpi.titles'), value: formatInt(kpis.unique_titles) },
+    { label: t('kpi.events'), value: formatInt(kpis.total_events) },
   ]
 
   return (

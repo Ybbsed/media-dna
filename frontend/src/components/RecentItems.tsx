@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { RecentItemStat } from '../types/api'
 import { clampPercent, formatHoursAsDuration, formatInt, formatPercent, formatRelative } from '../lib/format'
+import { useI18n } from '../lib/i18n'
 import { mediaMeta } from '../lib/theme'
 import { SourceBadge } from './Badge'
 
@@ -53,13 +54,14 @@ function Cover({ item }: { item: RecentItemStat }) {
 }
 
 export function RecentItems({ items }: { items: RecentItemStat[] }) {
+  const { t } = useI18n()
   const [visibleCount, setVisibleCount] = useState(PAGE_STEP)
 
   useEffect(() => {
     setVisibleCount(PAGE_STEP)
   }, [items])
 
-  if (items.length === 0) return <p className="py-6 text-sm text-ink-3">Keine Einträge für diesen Filter gefunden.</p>
+  if (items.length === 0) return <p className="py-6 text-sm text-ink-3">{t('recent.empty')}</p>
 
   const shown = items.slice(0, visibleCount)
   const remaining = items.length - shown.length
@@ -87,14 +89,14 @@ export function RecentItems({ items }: { items: RecentItemStat[] }) {
                   {item.creator && <p className="truncate text-xs text-ink-3">{item.creator}</p>}
                 </div>
                 <p className="num mt-1.5 text-xs text-ink-3">
-                  {formatHoursAsDuration(item.duration_hours_in_range)} im Zeitraum, {formatHoursAsDuration(item.total_hours_all_time)} gesamt
+                  {formatHoursAsDuration(item.duration_hours_in_range)} {t('recent.inRange')}, {formatHoursAsDuration(item.total_hours_all_time)} {t('recent.total')}
                 </p>
                 {progress !== null && (
                   <div className="mt-2 flex items-center gap-3">
                     <div
                       className="h-[3px] flex-1 overflow-hidden rounded-full bg-hairline"
                       role="progressbar"
-                      aria-label={`Fortschritt ${item.title}`}
+                      aria-label={`${t('recent.progress')} ${item.title}`}
                       aria-valuemin={0}
                       aria-valuemax={100}
                       aria-valuenow={Math.round(progress)}
@@ -115,7 +117,7 @@ export function RecentItems({ items }: { items: RecentItemStat[] }) {
       {remaining > 0 && (
         <div className="mt-4 flex items-center justify-between gap-3 border-t border-hairline pt-4 text-xs">
           <span className="num text-ink-3">
-            {formatInt(shown.length)} von {formatInt(items.length)} Titeln angezeigt
+            {formatInt(shown.length)} {t('recent.shownOf')} {formatInt(items.length)} {t('recent.titlesShown')}
           </span>
           <div className="flex items-center gap-2">
             <button
@@ -123,7 +125,7 @@ export function RecentItems({ items }: { items: RecentItemStat[] }) {
               onClick={() => setVisibleCount((n) => n + PAGE_STEP)}
               className="rounded-sm border border-hairline px-3 py-1.5 text-ink hover:bg-raised"
             >
-              +{Math.min(PAGE_STEP, remaining)} mehr
+              +{Math.min(PAGE_STEP, remaining)} {t('recent.more')}
             </button>
             {remaining > PAGE_STEP && (
               <button
@@ -131,7 +133,7 @@ export function RecentItems({ items }: { items: RecentItemStat[] }) {
                 onClick={() => setVisibleCount(items.length)}
                 className="rounded-sm border border-hairline px-3 py-1.5 text-ink-2 hover:bg-raised hover:text-ink"
               >
-                Alle anzeigen
+                {t('recent.showAll')}
               </button>
             )}
           </div>

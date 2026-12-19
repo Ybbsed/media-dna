@@ -7,6 +7,7 @@ import { RecentItems } from '../components/RecentItems'
 import { DailyActivityChart } from '../components/charts/DailyActivityChart'
 import { MediaBreakdownChart } from '../components/charts/MediaBreakdownChart'
 import { formatInt } from '../lib/format'
+import { useI18n } from '../lib/i18n'
 import { MEDIA_ORDER, mediaMeta } from '../lib/theme'
 
 interface OverviewPageProps {
@@ -28,36 +29,37 @@ export default function OverviewPage({
   showAllHistory,
   onToggleShowAllHistory,
 }: OverviewPageProps) {
+  const { t, mediaLabel } = useI18n()
   const { data, loading, error, reload } = resource
 
   if (!data) {
     return error ? (
       <div className="mx-auto max-w-md py-20 text-center">
-        <p className="text-sm text-ink">Die Übersicht konnte nicht geladen werden.</p>
+        <p className="text-sm text-ink">{t('overview.loadError')}</p>
         <p className="mt-2 text-xs leading-relaxed text-ink-3">{error}</p>
         <button
           onClick={reload}
           className="mt-5 rounded-sm border border-hairline px-3 py-1.5 text-xs text-ink hover:bg-raised"
         >
-          Erneut versuchen
+          {t('overview.retry')}
         </button>
       </div>
     ) : (
-      <p className="py-20 text-center text-sm text-ink-3">Lade Übersicht …</p>
+      <p className="py-20 text-center text-sm text-ink-3">{t('overview.loading')}</p>
     )
   }
 
   const empty = data.kpis.total_events === 0 && data.daily_activity.every((d) => d.total_hours === 0)
-  const activeMeta = mediaType ? mediaMeta(mediaType) : null
-  const historyTitle = activeMeta ? `${activeMeta.label}-Verlauf` : 'Verlauf'
+  const activeLabel = mediaType ? mediaLabel(mediaType) : null
+  const historyTitle = activeLabel ? `${activeLabel}${t('overview.historySuffix')}` : t('overview.history')
   const totalUnique = data.kpis.unique_titles
   const hasMoreOnServer = !showAllHistory && totalUnique > data.recent_items.length
+  const loadAllSuffix = t('overview.loadAllSuffix')
 
   return (
     <div className="space-y-5" aria-busy={loading}>
-      {/* Schlanke Medienart-Filterleiste */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Nach Medienart filtern">
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('overview.filterAria')}>
           <button
             type="button"
             onClick={() => onMediaTypeChange(null)}
@@ -67,7 +69,7 @@ export default function OverviewPage({
                 : 'border-hairline bg-surface text-ink-2 hover:text-ink'
             }`}
           >
-            Alle
+            {t('overview.all')}
           </button>
           {MEDIA_ORDER.map((m) => {
             const meta = mediaMeta(m)
@@ -84,7 +86,7 @@ export default function OverviewPage({
                 }`}
               >
                 <span className="size-1.5 rounded-full" style={{ backgroundColor: meta.color }} aria-hidden />
-                {meta.label}
+                {mediaLabel(m)}
               </button>
             )
           })}
@@ -99,16 +101,16 @@ export default function OverviewPage({
             }}
             className="text-xs text-ink-3 underline underline-offset-2 hover:text-ink"
           >
-            Filter zurücksetzen
+            {t('overview.resetFilter')}
           </button>
         )}
       </div>
 
       {error && (
         <p className="flex items-center justify-between gap-4 rounded-sm border border-hairline px-4 py-2.5 text-xs text-ink-2">
-          <span>Aktualisierung fehlgeschlagen: {error}</span>
+          <span>{t('overview.refreshFailed')} {error}</span>
           <button onClick={reload} className="text-ink underline underline-offset-2">
-            Erneut versuchen
+            {t('overview.retry')}
           </button>
         </p>
       )}
@@ -116,24 +118,24 @@ export default function OverviewPage({
       <KpiStrip kpis={data.kpis} rangeDays={data.range_days} />
 
       {empty ? (
-        <Panel title="Aktivität">
+        <Panel title={t('overview.activity')}>
           <PanelMessage>
-            {activeMeta
-              ? `Für ${activeMeta.label} gibt es im gewählten Zeitraum noch keine Einträge.`
-              : 'Im gewählten Zeitraum gibt es noch keine Daten. Öffne oben „Sync“ und starte einen Collector.'}
+            {activeLabel
+              ? `${t('overview.emptyForTypePrefix')} ${activeLabel} ${t('overview.emptyForTypeSuffix')}`
+              : t('overview.emptyAll')}
           </PanelMessage>
         </Panel>
       ) : (
         <div className="grid gap-5 lg:grid-cols-3">
           <Panel
-            title={activeMeta ? `Tägliche Aktivität · ${activeMeta.label}` : 'Tägliche Aktivität'}
-            note="Stunden pro Tag"
+            title={activeLabel ? `${t('overview.dailyActivity')} · ${activeLabel}` : t('overview.dailyActivity')}
+            note={t('overview.hoursPerDay')}
             className={mediaType ? 'lg:col-span-3' : 'lg:col-span-2'}
           >
             <DailyActivityChart data={data.daily_activity} />
           </Panel>
           {!mediaType && (
-            <Panel title="Nach Medienart">
+            <Panel title={t('overview.byMediaType')}>
               <MediaBreakdownChart data={data.by_media_type} />
             </Panel>
           )}
@@ -146,7 +148,7 @@ export default function OverviewPage({
           note={
             <span className="num">
               {formatInt(data.recent_items.length)}
-              {totalUnique > data.recent_items.length ? ` / ${formatInt(totalUnique)}` : ''} Titel
+              {totalUnique > data.recent_items.length ? ` / ${formatInt(totalUnique)}` : ''} {t('overview.titles')}
             </span>
           }
           className="lg:col-span-2"
@@ -156,7 +158,7 @@ export default function OverviewPage({
               type="search"
               value={searchInput}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="Titel, Artist oder Kanal suchen …"
+              placeholder={t('overview.searchPlaceholder')}
               className="min-w-0 flex-1 rounded-sm border border-hairline bg-canvas px-3 py-1.5 text-xs text-ink placeholder:text-ink-3 focus:border-ink-3 focus:outline-none"
             />
             {(hasMoreOnServer || showAllHistory) && (
@@ -169,13 +171,15 @@ export default function OverviewPage({
                     : 'border-hairline text-ink-2 hover:bg-raised hover:text-ink'
                 }`}
               >
-                {showAllHistory ? 'Kompakt (30)' : `Alle ${formatInt(totalUnique)} laden`}
+                {showAllHistory
+                  ? t('overview.compact')
+                  : `${t('overview.loadAllPrefix')} ${formatInt(totalUnique)}${loadAllSuffix ? ` ${loadAllSuffix}` : ''}`}
               </button>
             )}
           </div>
           <RecentItems items={data.recent_items} />
         </Panel>
-        <Panel title="Top-Tags">
+        <Panel title={t('overview.topTags')}>
           <TopTags tags={data.top_tags} />
         </Panel>
       </div>

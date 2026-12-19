@@ -28,7 +28,6 @@ class NormalizedEvent(BaseModel):
     started_at: str
     ended_at: str | None = None
     duration_seconds: int = 0
-    also_playing: list[dict] = []
     progress_percent: float | None = None
     is_completed: bool = False
     event_hash: str
@@ -79,7 +78,7 @@ class LiveNowInfo(BaseModel):
     state: Literal["playing", "paused"]
     position_seconds: int = 0
     duration_seconds: int = 0
-    also_playing: list[dict] = []
+    also_playing: list[dict] = Field(default_factory=list)
 
 
 class MediaTypeBreakdown(BaseModel):

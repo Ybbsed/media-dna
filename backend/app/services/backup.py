@@ -22,7 +22,7 @@ def _drive_available(target_dir: Path) -> bool:
 def run_sqlite_backup(force: bool = False) -> dict[str, Any]:
     settings = get_settings()
     src_path = settings.resolved_db_path
-    backup_dir = Path(os.path.expandvars(settings.backup_dir))
+    backup_dir = settings.resolved_backup_dir
     keep_count = max(1, int(settings.backup_keep_count))
 
     if not src_path.exists():
@@ -85,7 +85,7 @@ def run_sqlite_backup(force: bool = False) -> dict[str, Any]:
 
 def get_backup_status() -> dict[str, Any]:
     settings = get_settings()
-    backup_dir = Path(os.path.expandvars(settings.backup_dir))
+    backup_dir = settings.resolved_backup_dir
     if not _drive_available(backup_dir) or not backup_dir.exists():
         return {"available": _drive_available(backup_dir), "backup_dir": str(backup_dir), "count": 0, "latest": None}
 

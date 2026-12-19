@@ -2,19 +2,20 @@ import { useState, type ReactNode } from 'react'
 import type { CollectorStatus, HealthResponse, LiveNowInfo, RangeDays, SyncResponse } from '../types/api'
 import { hrefFor, ROUTES, type Route } from '../lib/route'
 import { formatRelative } from '../lib/format'
+import { useI18n, type TranslationKey } from '../lib/i18n'
 import { ChatIcon, DiscoveryIcon, DnaIcon, OverviewIcon, RadarIcon, ReviewIcon, SettingsIcon, SyncIcon } from './icons'
 import { LiveNow } from './LiveNow'
 import { Spinner } from './Spinner'
 import { SyncDrawer } from './SyncDrawer'
 
-const NAV: Record<Route, { label: string; icon: ReactNode }> = {
-  overview: { label: 'Overview', icon: <OverviewIcon /> },
-  review: { label: 'Recap', icon: <ReviewIcon /> },
-  chat: { label: 'YannickGPT', icon: <ChatIcon /> },
-  'media-dna': { label: 'Media DNA', icon: <DnaIcon /> },
-  discovery: { label: 'Discovery', icon: <DiscoveryIcon /> },
-  'release-radar': { label: 'Release Radar', icon: <RadarIcon /> },
-  settings: { label: 'Einstellungen', icon: <SettingsIcon /> },
+const NAV_META: Record<Route, { labelKey: TranslationKey; icon: ReactNode }> = {
+  overview: { labelKey: 'nav.overview', icon: <OverviewIcon /> },
+  review: { labelKey: 'nav.review', icon: <ReviewIcon /> },
+  chat: { labelKey: 'nav.chat', icon: <ChatIcon /> },
+  'media-dna': { labelKey: 'nav.media-dna', icon: <DnaIcon /> },
+  discovery: { labelKey: 'nav.discovery', icon: <DiscoveryIcon /> },
+  'release-radar': { labelKey: 'nav.release-radar', icon: <RadarIcon /> },
+  settings: { labelKey: 'nav.settings', icon: <SettingsIcon /> },
 }
 
 const RANGES: ReadonlyArray<{ value: RangeDays; label: string }> = [
@@ -45,6 +46,7 @@ interface LayoutProps {
 
 export function Layout(props: LayoutProps) {
   const { route, days, onDaysChange, health, healthChecked, demo, collectors, syncing, liveNow, children } = props
+  const { lang, setLang, t } = useI18n()
   const [drawerOpen, setDrawerOpen] = useState(false)
 
   const anySyncing = Object.values(syncing).some(Boolean)
@@ -63,19 +65,42 @@ export function Layout(props: LayoutProps) {
           <span className="size-2.5 rounded-[2px] bg-accent" aria-hidden />
           <span className="text-[15px] font-semibold tracking-tight">Media DNA</span>
         </div>
-        <nav className="flex flex-col gap-0.5 p-3" aria-label="Hauptnavigation">
+        <nav className="flex flex-col gap-0.5 p-3" aria-label={t('nav.aria')}>
           {ROUTES.map((r) => (
             <NavLink key={r} route={r} active={r === route} />
           ))}
         </nav>
-        <div className="mt-auto border-t border-hairline p-5 text-xs leading-relaxed text-ink-3">
+        <div className="mt-auto space-y-3 border-t border-hairline p-5 text-xs leading-relaxed text-ink-3">
+          <div className="flex items-center justify-between gap-2">
+            <span>{t('lang.label')}</span>
+            <div
+              role="radiogroup"
+              aria-label={t('lang.label')}
+              className="flex rounded-sm border border-hairline p-0.5"
+            >
+              {(['de', 'en'] as const).map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  role="radio"
+                  aria-checked={lang === code}
+                  onClick={() => setLang(code)}
+                  className={`rounded-[2px] px-2 py-0.5 text-[11px] font-medium uppercase ${
+                    lang === code ? 'bg-raised text-ink' : 'text-ink-3 hover:text-ink'
+                  }`}
+                >
+                  {code}
+                </button>
+              ))}
+            </div>
+          </div>
           <StatusLine health={health} checked={healthChecked} />
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-hairline bg-canvas px-5 py-2.5 md:px-8">
-          <h1 className="mr-auto min-w-0 text-[15px] font-medium">{NAV[route].label}</h1>
+          <h1 className="mr-auto min-w-0 text-[15px] font-medium">{t(NAV_META[route].labelKey)}</h1>
 
           <div className="order-last flex w-full items-center md:order-none md:w-auto">
             <div className="min-w-0 max-w-full text-xs">
@@ -85,16 +110,16 @@ export function Layout(props: LayoutProps) {
 
           {demo && (
             <span
-              title="Das Backend ist nicht erreichbar – es werden Beispieldaten angezeigt."
+              title={t('header.demoTitle')}
               className="rounded-sm border border-dashed border-ink-3 px-2 py-1 text-xs text-ink-2"
             >
-              Demo-Modus
+              {t('header.demo')}
             </span>
           )}
 
           <div
             role="radiogroup"
-            aria-label="Zeitraum"
+            aria-label={t('header.range')}
             className={`flex rounded-sm border border-hairline p-0.5 ${rangeActive ? '' : 'opacity-40'}`}
           >
             {RANGES.map((p) => {
@@ -121,12 +146,12 @@ export function Layout(props: LayoutProps) {
             className="flex items-center gap-2 rounded-sm border border-hairline px-3 py-1.5 text-xs text-ink hover:bg-raised"
           >
             {anySyncing ? <Spinner /> : <SyncIcon />}
-            <span>{anySyncing ? 'Synchronisiert …' : 'Sync'}</span>
+            <span>{anySyncing ? t('header.syncing') : t('header.sync')}</span>
             {!anySyncing && <span className="text-ink-3">{formatRelative(lastSync)}</span>}
           </button>
         </header>
 
-        <nav className="flex gap-1 overflow-x-auto border-b border-hairline bg-surface px-3 py-2 md:hidden" aria-label="Hauptnavigation">
+        <nav className="flex gap-1 overflow-x-auto border-b border-hairline bg-surface px-3 py-2 md:hidden" aria-label={t('nav.aria')}>
           {ROUTES.map((r) => (
             <NavLink key={r} route={r} active={r === route} compact />
           ))}
@@ -151,7 +176,8 @@ export function Layout(props: LayoutProps) {
 }
 
 function NavLink({ route, active, compact = false }: { route: Route; active: boolean; compact?: boolean }) {
-  const item = NAV[route]
+  const { t } = useI18n()
+  const item = NAV_META[route]
   return (
     <a
       href={hrefFor(route)}
@@ -162,18 +188,19 @@ function NavLink({ route, active, compact = false }: { route: Route; active: boo
     >
       {active && !compact && <span className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-accent" aria-hidden />}
       {item.icon}
-      <span>{item.label}</span>
+      <span>{t(item.labelKey)}</span>
     </a>
   )
 }
 
 function StatusLine({ health, checked }: { health: HealthResponse | null; checked: boolean }) {
-  if (!checked) return <p>Prüfe Backend …</p>
+  const { t } = useI18n()
+  if (!checked) return <p>{t('status.checking')}</p>
   if (!health) {
     return (
       <p className="flex items-center gap-2">
         <span className="size-2 rounded-full border border-ink-3" aria-hidden />
-        Backend offline
+        {t('status.offline')}
       </p>
     )
   }
@@ -184,10 +211,10 @@ function StatusLine({ health, checked }: { health: HealthResponse | null; checke
           className="size-2 rounded-full bg-[#10B981] shadow-[0_0_6px_rgba(16,185,129,0.7)]"
           aria-hidden
         />
-        Backend verbunden
+        {t('status.connected')}
       </p>
       <p className="num">
-        v{health.version} · DB {health.db_connected ? 'ok' : 'getrennt'}
+        v{health.version} · DB {health.db_connected ? t('status.dbOk') : t('status.dbDisconnected')}
       </p>
     </div>
   )

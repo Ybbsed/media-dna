@@ -57,6 +57,11 @@ class Settings(BaseSettings):
         return p
 
     @property
+    def resolved_backup_dir(self) -> Path:
+        p = Path(os.path.expandvars(self.backup_dir))
+        return p if p.is_absolute() else BASE_DIR / p
+
+    @property
     def resolved_ynotv_db_path(self) -> Path:
         return Path(os.path.expandvars(self.ynotv_db_path))
 

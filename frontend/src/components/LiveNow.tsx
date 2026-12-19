@@ -1,5 +1,6 @@
 import type { LiveNowInfo } from '../types/api'
 import { formatClock } from '../lib/format'
+import { useI18n } from '../lib/i18n'
 import { mediaMeta } from '../lib/theme'
 import { SourceBadge } from './Badge'
 
@@ -24,8 +25,9 @@ function LiveItem({ info, compact }: { info: LiveNowInfo; compact: boolean }) {
 
 /** Header-Slot: zeigt nur aktiv laufende Quellen (bis zu 2 parallel). */
 export function LiveNow({ info }: { info: LiveNowInfo | null | undefined }) {
+  const { t } = useI18n()
   const all = info ? [info, ...(info.also_playing ?? [])].filter((x) => x.state === 'playing') : []
-  if (all.length === 0) return <span className="text-xs text-ink-3">Gerade nichts aktiv</span>
+  if (all.length === 0) return <span className="text-xs text-ink-3">{t('live.idle')}</span>
 
   const dual = all.length > 1
 

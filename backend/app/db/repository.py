@@ -347,8 +347,11 @@ def get_overview_stats(
 
     q_clean = (search or "").strip().lower()
     if q_clean:
-        like_pat = f"%{q_clean}%"
-        conditions.append("(LOWER(m.title) LIKE ? OR LOWER(COALESCE(m.creator, '')) LIKE ?)")
+        escaped = q_clean.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        like_pat = f"%{escaped}%"
+        conditions.append(
+            "(LOWER(m.title) LIKE ? ESCAPE '\\' OR LOWER(COALESCE(m.creator, '')) LIKE ? ESCAPE '\\')"
+        )
         params.extend([like_pat, like_pat])
 
     where_clause = f"WHERE {' AND '.join(conditions)}" if conditions else ""

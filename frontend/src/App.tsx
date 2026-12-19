@@ -4,6 +4,7 @@ import { SetupWizard } from './components/SetupWizard'
 import { useHealth } from './hooks/useHealth'
 import { useResource } from './hooks/useResource'
 import { errorMessage, getCollectors, getOverview, getSettings, syncCollector } from './lib/api'
+import { LanguageProvider, useI18n } from './lib/i18n'
 import { useHashRoute } from './lib/route'
 import type { MediaType, RangeDays, SettingsResponse, SyncResponse } from './types/api'
 import ChatPage from './pages/ChatPage'
@@ -16,7 +17,8 @@ import SettingsPage from './pages/SettingsPage'
 
 type SetupState = { status: 'unknown' } | { status: 'required'; settings: SettingsResponse } | { status: 'done' }
 
-export default function App() {
+function AppInner() {
+  const { t } = useI18n()
   const [route] = useHashRoute()
   const [days, setDays] = useState<RangeDays>(30)
   const [mediaType, setMediaType] = useState<MediaType | null>(null)
@@ -25,8 +27,8 @@ export default function App() {
   const [showAllHistory, setShowAllHistory] = useState(false)
 
   useEffect(() => {
-    const t = setTimeout(() => setDebouncedSearch(searchInput.trim()), 250)
-    return () => clearTimeout(t)
+    const tmr = setTimeout(() => setDebouncedSearch(searchInput.trim()), 250)
+    return () => clearTimeout(tmr)
   }, [searchInput])
 
   const handleMediaTypeChange = useCallback((m: MediaType | null) => {
@@ -57,7 +59,6 @@ export default function App() {
     wasOnline.current = online
   }, [online, demo, reloadOverview, reloadCollectors])
 
-  // Erststart: Setup-Assistent anzeigen, solange das Backend meldet, dass noch nichts eingerichtet ist
   const [setup, setSetup] = useState<SetupState>({ status: 'unknown' })
   useEffect(() => {
     if (!online || setup.status !== 'unknown') return
@@ -85,13 +86,13 @@ export default function App() {
     try {
       const { data } = await syncCollector(name)
       setSyncResults((r) => ({ ...r, [name]: data }))
-      if (data.status === 'error') setSyncErrors((e) => ({ ...e, [name]: 'Sync fehlgeschlagen.' }))
+      if (data.status === 'error') setSyncErrors((e) => ({ ...e, [name]: t('header.syncFailed') }))
     } catch (err) {
       setSyncErrors((e) => ({ ...e, [name]: errorMessage(err) }))
     } finally {
       setSyncing((s) => ({ ...s, [name]: false }))
     }
-  }, [])
+  }, [t])
 
   const refreshAll = useCallback(() => {
     reloadCollectors()
@@ -150,5 +151,13 @@ export default function App() {
       {route === 'release-radar' && <ReleaseRadarPage />}
       {route === 'settings' && <SettingsPage />}
     </Layout>
+  )
+}
+
+export default function App() {
+  return (
+    <LanguageProvider>
+      <AppInner />
+    </LanguageProvider>
   )
 }

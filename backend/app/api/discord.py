@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 from pydantic import BaseModel
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -48,11 +49,11 @@ async def discord_import_upload(request: Request) -> dict:
         with open(dest, "wb") as fp:
             async for chunk in request.stream():
                 if chunk:
-                    fp.write(chunk)
+                    await asyncio.to_thread(fp.write, chunk)
                     written += len(chunk)
         if written == 0:
             raise HTTPException(status_code=400, detail="Leere Datei hochgeladen.")
-        return import_discord_package(dest)
+        return await asyncio.to_thread(import_discord_package, dest)
     except HTTPException:
         raise
     except Exception as exc:

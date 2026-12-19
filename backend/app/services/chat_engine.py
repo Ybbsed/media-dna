@@ -70,6 +70,23 @@ CHAT_TOOLS: list[dict[str, Any]] = [
 ]
 
 
+_BLOCKED_TABLES = {"collector_state"}  # enthaelt OAuth-Tokens (Spotify) – nie an die KI geben
+_ALLOWED_ACTIONS = {
+    sqlite3.SQLITE_SELECT,
+    sqlite3.SQLITE_READ,
+    sqlite3.SQLITE_FUNCTION,
+    sqlite3.SQLITE_RECURSIVE,
+}
+
+
+def _sql_authorizer(action: int, arg1: str | None, arg2: str | None, db: str | None, source: str | None) -> int:
+    if action not in _ALLOWED_ACTIONS:
+        return sqlite3.SQLITE_DENY
+    if action == sqlite3.SQLITE_READ and (arg1 or "").lower() in _BLOCKED_TABLES:
+        return sqlite3.SQLITE_DENY
+    return sqlite3.SQLITE_OK
+
+
 def _run_readonly_sql(sql: str) -> dict[str, Any]:
     cleaned = (sql or "").strip().rstrip(";").strip()
     if not cleaned:
@@ -85,6 +102,7 @@ def _run_readonly_sql(sql: str) -> dict[str, Any]:
     db_uri = get_settings().resolved_db_path.resolve().as_uri() + "?mode=ro"
     conn = sqlite3.connect(db_uri, uri=True, timeout=5.0)
     conn.row_factory = sqlite3.Row
+    conn.set_authorizer(_sql_authorizer)
     try:
         cur = conn.execute(cleaned)
         rows = cur.fetchmany(51)

@@ -5,10 +5,12 @@ import { SettingsFields } from '../components/SettingsFields'
 import { Spinner } from '../components/Spinner'
 import { useSettingsDraft } from '../hooks/useSettingsDraft'
 import { errorMessage, getSettings, saveSettings } from '../lib/api'
+import { useI18n } from '../lib/i18n'
 import { INGEST_TOKEN_KEY } from '../lib/token'
 import type { SettingsResponse, SettingsSaveResponse } from '../types/api'
 
 export default function SettingsPage() {
+  const { t } = useI18n()
   const [settings, setSettings] = useState<SettingsResponse | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -26,7 +28,7 @@ export default function SettingsPage() {
     }
   }, [])
 
-  if (loadError) return <PanelMessage>Einstellungen konnten nicht geladen werden: {loadError}</PanelMessage>
+  if (loadError) return <PanelMessage>{t('settings.loadError')} {loadError}</PanelMessage>
   if (!settings) {
     return (
       <div className="flex justify-center py-16">
@@ -60,12 +62,11 @@ export default function SettingsPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <p className="max-w-prose text-sm leading-relaxed text-ink-2">
-        Alle Angaben liegen lokal in der Datei <span className="num text-ink">.env</span> im Projektordner. Geheime Werte
-        werden nach dem Speichern nie wieder angezeigt.
+        {t('settings.introPrefix')} <span className="num text-ink">.env</span> {t('settings.introSuffix')}
       </p>
 
       {settings.groups.map((g) => (
-        <Panel key={g.id} title={g.title} note={g.optional ? 'optional' : undefined}>
+        <Panel key={g.id} title={g.title} note={g.optional ? t('settings.optional') : undefined}>
           <p className="mb-5 max-w-prose text-xs leading-relaxed text-ink-3">{g.description}</p>
           <SettingsFields
             fields={g.fields}
@@ -77,7 +78,7 @@ export default function SettingsPage() {
         </Panel>
       ))}
 
-      <Panel title="YouTube-Erweiterung">
+      <Panel title={t('settings.ytExtension')}>
         <ExtensionSteps token={token} />
       </Panel>
 
@@ -89,21 +90,21 @@ export default function SettingsPage() {
           className="flex items-center gap-2 rounded-sm bg-accent px-4 py-1.5 text-sm font-medium text-white hover:brightness-110 disabled:cursor-default disabled:opacity-40"
         >
           {saving && <Spinner />}
-          Änderungen speichern
+          {t('settings.save')}
         </button>
         <div className="min-w-0 flex-1 text-xs leading-relaxed" role="status">
           {saveError && <p className="text-[#f87171]">{saveError}</p>}
-          {!saveError && draft.dirty && <p className="text-ink-3">Ungespeicherte Änderungen.</p>}
-          {!saveError && !draft.dirty && result && <p className="text-ink-2">Gespeichert.</p>}
+          {!saveError && draft.dirty && <p className="text-ink-3">{t('settings.unsaved')}</p>}
+          {!saveError && !draft.dirty && result && <p className="text-ink-2">{t('settings.saved')}</p>}
           {result?.restart_required && (
-            <p className="text-[#f59e0b]">Host, Port, Datenbank oder Pipe wurden geändert – starte Media DNA neu, damit das greift.</p>
+            <p className="text-[#f59e0b]">{t('settings.restartRequired')}</p>
           )}
           {result?.warnings.map((w) => (
             <p key={w} className="text-[#f59e0b]">
               {w}
             </p>
           ))}
-          {spotifySaved && <p className="text-ink-2">Spotify-Zugangsdaten gespeichert. Öffne oben „Sync“ und wähle „Verbinden“.</p>}
+          {spotifySaved && <p className="text-ink-2">{t('settings.spotifySaved')}</p>}
         </div>
       </div>
     </div>
