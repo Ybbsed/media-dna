@@ -1,4 +1,4 @@
-export type MediaType = 'game' | 'movie' | 'series' | 'music' | 'youtube' | 'youtube_short' | 'live_tv'
+export type MediaType = 'game' | 'movie' | 'series' | 'music' | 'youtube' | 'youtube_short' | 'live_tv' | 'twitch'
 export type RangeDays = 0 | 7 | 14 | 30 | 90 | 365
 export type DnaWindowDays = 14 | 30 | 60
 export type DiscordScope = 'all' | 'servers' | 'dms'

@@ -17,26 +17,24 @@ export const FONT_SANS = '"Inter Variable", ui-sans-serif, system-ui, "Segoe UI"
 
 export const MEDIA_ORDER: readonly MediaType[] = [
   'game',
-  'movie',
-  'series',
-  'music',
   'youtube',
   'youtube_short',
+  'twitch',
+  'music',
+  'movie',
+  'series',
   'live_tv',
 ]
 
-/**
- * Film/Serie sowie YouTube/YT Shorts teilen sich jeweils eine Farbfamilie
- * mit klar unterscheidbaren Helligkeitsstufen für gestapelte Balken.
- */
 export const MEDIA_META: Record<MediaType, { label: string; color: string }> = {
-  game: { label: 'Games', color: '#A4133C' },
-  movie: { label: 'Film', color: '#3B82F6' },
-  series: { label: 'Serie', color: '#8DB4F8' },
-  music: { label: 'Musik', color: '#10B981' },
-  youtube: { label: 'YouTube', color: '#F59E0B' },
-  youtube_short: { label: 'YT Shorts', color: '#FDBA74' },
-  live_tv: { label: 'Live-TV', color: '#8B5CF6' },
+  game: { label: 'Games', color: '#1A9FFF' },
+  movie: { label: 'Film', color: '#F59E0B' },
+  series: { label: 'Serie', color: '#F97316' },
+  music: { label: 'Musik', color: '#1DB954' },
+  youtube: { label: 'YouTube', color: '#FF0033' },
+  youtube_short: { label: 'YT Shorts', color: '#FF5E7E' },
+  twitch: { label: 'Twitch', color: '#9146FF' },
+  live_tv: { label: 'Live-TV', color: '#14B8A6' },
 }
 
 /** Tolerant gegenüber unbekannten Medienarten aus dem Backend. */
@@ -57,6 +55,8 @@ const SOURCE_META: Record<string, { label: string; media: MediaType }> = {
   youtube: { label: 'YouTube', media: 'youtube' },
   youtube_extension: { label: 'YouTube (Live)', media: 'youtube' },
   youtube_takeout: { label: 'YouTube (Takeout)', media: 'youtube' },
+  twitch: { label: 'Twitch', media: 'twitch' },
+  twitch_extension: { label: 'Twitch (Live)', media: 'twitch' },
 }
 
 export function sourceMeta(name: string): { label: string; color: string } {

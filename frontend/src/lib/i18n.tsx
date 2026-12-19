@@ -28,6 +28,7 @@ const MEDIA_LABELS: Record<Lang, Record<MediaType, string>> = {
     music: 'Musik',
     game: 'Spiele',
     live_tv: 'Live-TV',
+    twitch: 'Twitch',
   },
   en: {
     movie: 'Movies',
@@ -37,6 +38,7 @@ const MEDIA_LABELS: Record<Lang, Record<MediaType, string>> = {
     music: 'Music',
     game: 'Games',
     live_tv: 'Live TV',
+    twitch: 'Twitch',
   },
 }
 

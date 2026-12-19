@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Media DNA – YouTube Tracker",
-  "version": "0.2.0",
-  "description": "Sendet aktive YouTube-Watchtime lokal an das Media-DNA-Backend.",
+  "name": "Media DNA – YouTube & Twitch Tracker",
+  "version": "0.3.0",
+  "description": "Sendet aktive YouTube- und Twitch-Watchtime lokal an das Media-DNA-Backend.",
   "permissions": ["storage"],
   "host_permissions": ["http://127.0.0.1:8000/*"],
   "background": {
@@ -16,6 +16,11 @@
     {
       "matches": ["https://www.youtube.com/*"],
       "js": ["content.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://www.twitch.tv/*"],
+      "js": ["twitch.js"],
       "run_at": "document_idle"
     }
   ]

@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Any, Literal
 from pydantic import BaseModel, Field
 
-MediaType = Literal["game", "movie", "series", "music", "youtube", "youtube_short", "live_tv"]
+MediaType = Literal["game", "movie", "series", "music", "youtube", "youtube_short", "live_tv", "twitch"]
 
 
 # --- Interne Collector DTOs ---

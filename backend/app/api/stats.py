@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, Query
 
-from app.api.ingest import get_youtube_live_now
+from app.api.ingest import get_twitch_live_now, get_youtube_live_now
 from app.collectors.listenbrainz import ListenBrainzCollector, listenbrainz_live_worker
 from app.collectors.spotify import SpotifyCollector, spotify_live_worker
 from app.collectors.steam import SteamCollector
@@ -82,6 +82,7 @@ def stats_overview(
     candidates = [
         ynotv_ipc_worker.get_live_now(),
         get_youtube_live_now(),
+        get_twitch_live_now(),
         spotify_live_worker.get_live_now(),
         listenbrainz_live_worker.get_live_now(),
     ]

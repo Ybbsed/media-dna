@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 import logging
 import secrets
 import threading
 import time
 import httpx
 from fastapi import APIRouter, Header, HTTPException
+from pydantic import BaseModel
 
 from app.collectors.base import make_event_hash
 from app.collectors.youtube_import import import_youtube_takeout
@@ -30,6 +32,30 @@ PLACEHOLDER_CHANNELS = {"", "unknown channel", "unknown"}
 _yt_live_lock = threading.Lock()
 _yt_live_state: dict | None = None
 
+_twitch_live_lock = threading.Lock()
+_twitch_live_state: dict | None = None
+
+
+class TwitchIngestPayload(BaseModel):
+    stream_key: str
+    channel: str
+    title: str = ""
+    category: str = ""
+    cover_url: str = ""
+    url: str = ""
+    is_vod: bool = False
+    state: str = "playing"
+    watched_seconds: int = 0
+    position_seconds: int = 0
+    duration_seconds: int = 0
+
+
+def _verify_ingest_token(x_local_token: str | None) -> None:
+    settings = get_settings()
+    if settings.local_ingest_token and settings.local_ingest_token != "changeme-local-token":
+        if not secrets.compare_digest((x_local_token or "").encode(), settings.local_ingest_token.encode()):
+            raise HTTPException(status_code=401, detail="Ungueltiger X-Local-Token Header.")
+
 
 def get_youtube_live_now() -> LiveNowInfo | None:
     with _yt_live_lock:
@@ -44,6 +70,22 @@ def get_youtube_live_now() -> LiveNowInfo | None:
             state="playing",
             position_seconds=_yt_live_state["position_seconds"],
             duration_seconds=_yt_live_state["duration_seconds"],
+        )
+
+
+def get_twitch_live_now() -> LiveNowInfo | None:
+    with _twitch_live_lock:
+        if not _twitch_live_state:
+            return None
+        if (time.monotonic() - _twitch_live_state["ts"]) > 45.0:
+            return None
+        return LiveNowInfo(
+            source="twitch",
+            media_type="twitch",
+            title=_twitch_live_state["title"],
+            state="playing",
+            position_seconds=_twitch_live_state["position_seconds"],
+            duration_seconds=_twitch_live_state["duration_seconds"],
         )
 
 
@@ -78,11 +120,7 @@ def ingest_youtube_event(
     x_local_token: str | None = Header(default=None),
 ) -> YouTubeIngestResponse:
     global _yt_live_state
-
-    settings = get_settings()
-    if settings.local_ingest_token and settings.local_ingest_token != "changeme-local-token":
-        if not secrets.compare_digest((x_local_token or "").encode(), settings.local_ingest_token.encode()):
-            raise HTTPException(status_code=401, detail="Ungueltiger X-Local-Token Header.")
+    _verify_ingest_token(x_local_token)
 
     title = ""
     channel = ""
@@ -205,9 +243,117 @@ def ingest_youtube_event(
             _yt_live_state = None
         else:
             _yt_live_state = {
-                "title": f"{channel} – {title}" if channel and channel != "Unknown Channel" else title,
+                "title": f"{channel} \u2013 {title}" if channel and channel != "Unknown Channel" else title,
                 "media_type": media_type,
                 "position_seconds": int(payload.watched_seconds),
+                "duration_seconds": int(payload.duration_seconds),
+                "ts": time.monotonic(),
+            }
+
+    return YouTubeIngestResponse(status="accepted", media_item_id=item_id, event_inserted=inserted)
+
+
+@router.post("/twitch", response_model=YouTubeIngestResponse)
+def ingest_twitch_event(
+    payload: TwitchIngestPayload,
+    x_local_token: str | None = Header(default=None),
+) -> YouTubeIngestResponse:
+    global _twitch_live_state
+    _verify_ingest_token(x_local_token)
+
+    channel = (payload.channel or "").strip() or "Twitch"
+    title = (payload.title or "").strip() or channel
+    category = (payload.category or "").strip()
+    watched = max(0, int(payload.watched_seconds))
+    now = datetime.now(timezone.utc)
+    now_iso = now.isoformat()
+    started_iso = (now - timedelta(seconds=watched)).isoformat()
+
+    item = NormalizedMediaItem(
+        media_type="twitch",
+        source="twitch",
+        external_id=payload.stream_key,
+        title=title,
+        creator=channel,
+        genres=[category] if category else [],
+        tags=[category] if category else [],
+        metadata={
+            "url": payload.url,
+            "category": category,
+            "is_vod": payload.is_vod,
+            "duration_seconds": payload.duration_seconds,
+        },
+        cover_url=(payload.cover_url or "").strip() or None,
+        include_in_dna=True,
+    )
+
+    progress = (
+        round(min(100.0, (payload.position_seconds / payload.duration_seconds) * 100.0), 1)
+        if payload.is_vod and payload.duration_seconds > 0
+        else None
+    )
+    is_completed = bool(progress is not None and progress >= 85.0)
+
+    with db_session() as conn:
+        item_id = upsert_media_item(conn, item)
+        inserted = False
+
+        if watched > 0:
+            last_ev = conn.execute(
+                """
+                SELECT id, ended_at, duration_seconds
+                FROM consumption_events
+                WHERE media_item_id = ? AND source = 'twitch'
+                ORDER BY id DESC
+                LIMIT 1
+                """,
+                (item_id,),
+            ).fetchone()
+
+            merged = False
+            if last_ev and last_ev["ended_at"]:
+                try:
+                    last_dt = datetime.fromisoformat(str(last_ev["ended_at"]).replace("Z", "+00:00"))
+                    if last_dt.tzinfo is None:
+                        last_dt = last_dt.replace(tzinfo=timezone.utc)
+                    if (now - last_dt).total_seconds() <= 300:
+                        new_dur = int(last_ev["duration_seconds"] or 0) + watched
+                        conn.execute(
+                            """
+                            UPDATE consumption_events
+                            SET ended_at = ?, duration_seconds = ?, progress_percent = ?, is_completed = ?
+                            WHERE id = ?
+                            """,
+                            (now_iso, new_dur, progress, 1 if is_completed else 0, last_ev["id"]),
+                        )
+                        merged = True
+                except ValueError:
+                    pass
+
+            if not merged:
+                ev = NormalizedEvent(
+                    source="twitch",
+                    external_id=payload.stream_key,
+                    started_at=started_iso,
+                    ended_at=now_iso,
+                    duration_seconds=watched,
+                    progress_percent=progress,
+                    is_completed=is_completed,
+                    event_hash=make_event_hash("twitch", "ext", payload.stream_key, now_iso),
+                    raw_meta={"kind": "browser_extension", "is_vod": payload.is_vod, "category": category},
+                )
+                inserted = insert_event(conn, item_id, ev)
+
+        set_collector_state(conn, "twitch_extension", status="ok", last_error=None, mark_success=True)
+
+    with _twitch_live_lock:
+        if payload.state != "playing":
+            _twitch_live_state = None
+        else:
+            live_title = f"{channel} \u2013 {category}" if category else f"{channel} \u2013 {title}"
+            _twitch_live_state = {
+                "title": live_title,
+                "position_seconds": int(payload.position_seconds),
                 "duration_seconds": int(payload.duration_seconds),
                 "ts": time.monotonic(),
             }
