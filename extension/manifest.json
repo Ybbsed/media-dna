@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Media DNA – YouTube Tracker",
+  "version": "0.2.0",
+  "description": "Sendet aktive YouTube-Watchtime lokal an das Media-DNA-Backend.",
+  "permissions": ["storage"],
+  "host_permissions": ["http://127.0.0.1:8000/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.youtube.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <title>Media DNA – Erweiterung</title>
+  <style>
+    :root { color-scheme: dark; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #111113; color: #f3f3f5; font: 14px/1.6 system-ui, "Segoe UI", sans-serif; }
+    main { width: min(520px, 92vw); padding: 28px 32px; background: #1a1a1d; border: 1px solid #2c2c33; border-left: 3px solid #a4133c; border-radius: 6px; }
+    h1 { margin: 0 0 8px; font-size: 18px; font-weight: 600; }
+    p { margin: 0 0 16px; color: #a1a1aa; }
+    label { display: block; margin-bottom: 6px; color: #f3f3f5; }
+    input { box-sizing: border-box; width: 100%; padding: 8px 10px; background: #111113; color: #f3f3f5; border: 1px solid #2c2c33; border-radius: 3px; font: 13px ui-monospace, Consolas, monospace; }
+    input:focus { outline: 2px solid #71717a; outline-offset: 1px; }
+    .row { display: flex; gap: 10px; align-items: center; margin-top: 16px; }
+    button { padding: 8px 14px; background: #a4133c; color: #fff; border: 0; border-radius: 3px; font: inherit; font-weight: 500; cursor: pointer; }
+    button.ghost { background: transparent; color: #a1a1aa; border: 1px solid #2c2c33; }
+    #status { margin-top: 14px; min-height: 1.4em; font-size: 13px; color: #a1a1aa; }
+    #status.ok { color: #10b981; }
+    #status.err { color: #f87171; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Media DNA – YouTube Tracker</h1>
+    <p>Trage hier den Token ein, den du in Media DNA unter „Einstellungen“ → „Allgemein &amp; Pfade“ findest. Er bleibt nur in diesem Browser gespeichert.</p>
+    <label for="token">Token</label>
+    <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="Token aus Media DNA einfügen" />
+    <div class="row">
+      <button id="save" type="button">Speichern</button>
+      <button id="test" type="button" class="ghost">Verbindung testen</button>
+    </div>
+    <div id="status" role="status"></div>
+  </main>
+  <script src="options.js"></script>
+</body>
+</html>
