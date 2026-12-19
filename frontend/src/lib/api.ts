@@ -15,7 +15,11 @@ import type {
   DnaHistoryResponse,
   DnaLatestResponse,
   DnaWindowDays,
+  BackupRunResponse,
+  BackupStatusResponse,
   HealthResponse,
+  ItemUpdatePayload,
+  ItemUpdateResponse,
   MediaType,
   OverviewResponse,
   RadarResponse,
@@ -57,7 +61,7 @@ export class ApiError extends Error {
 
 async function request<T>(
   path: string,
-  options: { method?: 'GET' | 'POST' | 'PUT'; timeoutMs?: number; body?: BodyInit | null; contentType?: string } = {},
+  options: { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; timeoutMs?: number; body?: BodyInit | null; contentType?: string } = {},
 ): Promise<T> {
   const { method = 'GET', timeoutMs = 8000, body = null, contentType } = options
   const controller = new AbortController()
@@ -243,3 +247,28 @@ export const saveSettings = (payload: SettingsSavePayload): Promise<SettingsSave
     contentType: 'application/json',
     body: JSON.stringify(payload),
   })
+
+// ??? Verlauf-Korrektur & Backup ??????????????????????????????????????????????
+
+export const updateMediaItem = (id: number, payload: ItemUpdatePayload): Promise<ItemUpdateResponse> =>
+  request<ItemUpdateResponse>(`/items/${id}`, {
+    method: 'PATCH',
+    timeoutMs: 10_000,
+    contentType: 'application/json',
+    body: JSON.stringify(payload),
+  })
+
+export const deleteMediaItem = (id: number): Promise<{ status: string; id: number; deleted_events: number }> =>
+  request<{ status: string; id: number; deleted_events: number }>(`/items/${id}`, {
+    method: 'DELETE',
+    timeoutMs: 10_000,
+  })
+
+export const getBackupStatus = (): Promise<BackupStatusResponse> =>
+  request<BackupStatusResponse>('/backup/status', { timeoutMs: 6000 })
+
+export const runBackupNow = (): Promise<BackupRunResponse> =>
+  request<BackupRunResponse>('/backup/run', { method: 'POST', timeoutMs: 30_000 })
+
+export const EXPORT_JSON_URL = `${BASE}/export/json`
+export const EXPORT_CSV_URL = `${BASE}/export/csv`

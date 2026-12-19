@@ -85,6 +85,7 @@ export interface RecentItemStat {
   duration_hours_in_range: number
   total_hours_all_time: number
   progress_percent: number | null
+  include_in_dna?: boolean
   tags: string[]
 }
 
@@ -453,4 +454,50 @@ export interface SettingsSaveResponse {
   restart_required: boolean
   warnings: string[]
   settings: SettingsResponse
+}
+
+export interface BackupLatestInfo {
+  filename: string
+  path: string
+  size_mb: number
+  modified_at: string
+  age_hours: number
+}
+
+export interface BackupDbInfo {
+  path: string
+  size_mb: number
+  media_items: number
+  events: number
+}
+
+export interface BackupStatusResponse {
+  available: boolean
+  backup_dir: string
+  count: number
+  latest: BackupLatestInfo | null
+  db: BackupDbInfo
+}
+
+export interface BackupRunResponse {
+  status: 'created' | 'up_to_date' | 'skipped'
+  path: string | null
+  size_mb?: number
+  pruned?: number
+  total_backups?: number
+  reason?: string
+}
+
+export interface ItemUpdatePayload {
+  include_in_dna?: boolean
+  target_minutes?: number
+  range_days?: number
+}
+
+export interface ItemUpdateResponse {
+  status: string
+  id: number
+  include_in_dna: boolean
+  updated_events: number
+  total_seconds: number
 }

@@ -1,13 +1,17 @@
 from __future__ import annotations
 
+import csv
+import io
+import json
 import logging
 import os
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from app.config import get_settings
+from app.db.database import db_session
 
 logger = logging.getLogger("media_dna.backup")
 
@@ -62,7 +66,6 @@ def run_sqlite_backup(force: bool = False) -> dict[str, Any]:
                 pass
         raise
 
-    # Alte Backups rotieren (neueste N behalten)
     existing = sorted(backup_dir.glob("media_dna_*.db"), key=lambda p: p.name, reverse=True)
     removed = 0
     for old_file in existing[keep_count:]:
@@ -83,19 +86,142 @@ def run_sqlite_backup(force: bool = False) -> dict[str, Any]:
     }
 
 
+def _db_stats() -> dict[str, Any]:
+    settings = get_settings()
+    db_path = settings.resolved_db_path
+    size_mb = round(db_path.stat().st_size / (1024 * 1024), 2) if db_path.exists() else 0.0
+    media_items = 0
+    events = 0
+    try:
+        with db_session() as conn:
+            media_items = int(conn.execute("SELECT COUNT(*) FROM media_items").fetchone()[0] or 0)
+            events = int(conn.execute("SELECT COUNT(*) FROM consumption_events").fetchone()[0] or 0)
+    except Exception:
+        pass
+    return {
+        "path": str(db_path),
+        "size_mb": size_mb,
+        "media_items": media_items,
+        "events": events,
+    }
+
+
 def get_backup_status() -> dict[str, Any]:
     settings = get_settings()
     backup_dir = settings.resolved_backup_dir
-    if not _drive_available(backup_dir) or not backup_dir.exists():
-        return {"available": _drive_available(backup_dir), "backup_dir": str(backup_dir), "count": 0, "latest": None}
+    db_info = _db_stats()
 
-    files = sorted(backup_dir.glob("media_dna_*.db"), key=lambda p: p.name, reverse=True)
+    if not _drive_available(backup_dir) or not backup_dir.exists():
+        return {
+            "available": _drive_available(backup_dir),
+            "backup_dir": str(backup_dir),
+            "count": 0,
+            "latest": None,
+            "db": db_info,
+        }
+
+    files = sorted(backup_dir.glob("media_dna_*.db"), key=lambda p: p.stat().st_mtime, reverse=True)
     latest = None
     if files:
         f = files[0]
+        st = f.stat()
+        mtime = datetime.fromtimestamp(st.st_mtime, tz=timezone.utc)
+        age_hours = round(max(0.0, (datetime.now(timezone.utc) - mtime).total_seconds() / 3600.0), 1)
         latest = {
             "filename": f.name,
             "path": str(f),
-            "size_mb": round(f.stat().st_size / (1024 * 1024), 2),
+            "size_mb": round(st.st_size / (1024 * 1024), 2),
+            "modified_at": mtime.isoformat(),
+            "age_hours": age_hours,
         }
-    return {"available": True, "backup_dir": str(backup_dir), "count": len(files), "latest": latest}
+    return {
+        "available": True,
+        "backup_dir": str(backup_dir),
+        "count": len(files),
+        "latest": latest,
+        "db": db_info,
+    }
+
+
+def export_all_json() -> str:
+    with db_session() as conn:
+        items = [dict(r) for r in conn.execute("SELECT * FROM media_items ORDER BY id ASC").fetchall()]
+        events = [dict(r) for r in conn.execute("SELECT * FROM consumption_events ORDER BY started_at DESC, id DESC").fetchall()]
+
+    for it in items:
+        for col in ("genres_json", "tags_json", "metadata_json"):
+            try:
+                it[col.replace("_json", "")] = json.loads(it.pop(col) or ("{}" if col == "metadata_json" else "[]"))
+            except ValueError:
+                it[col.replace("_json", "")] = {} if col == "metadata_json" else []
+        it["include_in_dna"] = bool(it.get("include_in_dna", 1))
+
+    payload = {
+        "exported_at": datetime.now(timezone.utc).isoformat(),
+        "version": "0.5.0",
+        "counts": {"media_items": len(items), "consumption_events": len(events)},
+        "media_items": items,
+        "consumption_events": events,
+    }
+    return json.dumps(payload, ensure_ascii=False, indent=2)
+
+
+def export_all_csv() -> str:
+    with db_session() as conn:
+        rows = conn.execute(
+            """
+            SELECT
+                ce.id AS event_id,
+                mi.id AS media_item_id,
+                mi.media_type,
+                mi.source,
+                mi.title,
+                COALESCE(mi.creator, '') AS creator,
+                ce.started_at,
+                COALESCE(ce.ended_at, '') AS ended_at,
+                COALESCE(ce.duration_seconds, 0) AS duration_seconds,
+                ce.progress_percent,
+                COALESCE(ce.is_completed, 0) AS is_completed,
+                COALESCE(mi.include_in_dna, 1) AS include_in_dna
+            FROM consumption_events ce
+            JOIN media_items mi ON mi.id = ce.media_item_id
+            ORDER BY COALESCE(ce.ended_at, ce.started_at) DESC, ce.id DESC
+            """
+        ).fetchall()
+
+    buf = io.StringIO()
+    buf.write("\ufeff")
+    writer = csv.writer(buf, delimiter=";")
+    writer.writerow([
+        "event_id",
+        "media_item_id",
+        "media_type",
+        "source",
+        "title",
+        "creator",
+        "started_at",
+        "ended_at",
+        "duration_seconds",
+        "duration_minutes",
+        "progress_percent",
+        "is_completed",
+        "include_in_dna",
+    ])
+    for r in rows:
+        dur_sec = int(r["duration_seconds"] or 0)
+        writer.writerow([
+            r["event_id"],
+            r["media_item_id"],
+            r["media_type"],
+            r["source"],
+            r["title"],
+            r["creator"],
+            r["started_at"],
+            r["ended_at"],
+            dur_sec,
+            round(dur_sec / 60.0, 2),
+            "" if r["progress_percent"] is None else r["progress_percent"],
+            int(r["is_completed"] or 0),
+            int(r["include_in_dna"] or 0),
+        ])
+    return buf.getvalue()

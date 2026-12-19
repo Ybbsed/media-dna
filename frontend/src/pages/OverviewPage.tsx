@@ -177,7 +177,7 @@ export default function OverviewPage({
               </button>
             )}
           </div>
-          <RecentItems items={data.recent_items} />
+          <RecentItems items={data.recent_items} rangeDays={data.range_days} onMutated={reload} />
         </Panel>
         <Panel title={t('overview.topTags')}>
           <TopTags tags={data.top_tags} />

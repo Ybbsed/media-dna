@@ -19,7 +19,7 @@ from app.schemas.models import (
     TagStat,
 )
 
-ALL_MEDIA_TYPES = ("game", "youtube", "youtube_short", "series", "movie", "music", "live_tv")
+ALL_MEDIA_TYPES = ("game", "youtube", "youtube_short", "series", "movie", "music", "live_tv", "twitch")
 
 
 def utc_now_iso() -> str:
