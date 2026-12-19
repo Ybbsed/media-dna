@@ -1,10 +1,10 @@
 (() => {
-  console.log("[Media DNA] Twitch Tracker v2 (Kategorie-Split & Mute-Filter) geladen.");
+  console.log("[Media DNA] Twitch Tracker v2.1 geladen:", location.href);
 
   const NON_CHANNEL_PATHS = new Set([
     "", "directory", "downloads", "jobs", "p", "settings", "subscriptions",
     "inventory", "drops", "wallet", "turbo", "search", "moderator", "u",
-    "following", "browse", "popout", "embed", "login", "signup", "friends",
+    "following", "browse", "embed", "login", "signup", "friends",
   ]);
 
   let flags = { ignored: false, tabMuted: false, ignoreMutedTabs: false };
@@ -17,6 +17,7 @@
   let sentInitial = false;
   let wasPlaying = false;
   let tickCount = 0;
+  let loggedFirstState = false;
 
   function refreshFlags() {
     try {
@@ -29,7 +30,7 @@
         };
       });
     } catch {
-      // Extension reloaded
+      // Extension wurde neu geladen
     }
   }
 
@@ -66,6 +67,9 @@
     if (parts[0] === "videos" && parts[1] && /^\d+$/.test(parts[1])) {
       return { isVod: true, vodId: parts[1], channelFromUrl: "" };
     }
+    if (parts[0].toLowerCase() === "popout" && parts[1]) {
+      return { isVod: false, vodId: "", channelFromUrl: parts[1] };
+    }
     if (NON_CHANNEL_PATHS.has(parts[0].toLowerCase())) return null;
     return { isVod: false, vodId: "", channelFromUrl: parts[0] };
   }
@@ -73,7 +77,7 @@
   function findActiveVideo() {
     const videos = Array.from(document.querySelectorAll("video"));
     const playing = videos.find((v) => !v.paused && !v.ended && v.readyState >= 2);
-    return playing || videos[0] || null;
+    return playing || videos.find((v) => v.readyState >= 1) || videos[0] || null;
   }
 
   function pickText(selectors) {
@@ -111,18 +115,6 @@
         return targetName && (alt === targetName || href === `/${targetName}`);
       });
       return (exact || imgs[0]).src;
-    }
-
-    if (targetName) {
-      const mainImgs = Array.from(document.querySelectorAll('main img.tw-image-avatar[src]')).filter(
-        (img) => !isExcluded(img)
-      );
-      const exact = mainImgs.find((img) => {
-        const alt = (img.getAttribute("alt") || "").trim().toLowerCase();
-        const href = (img.closest("a")?.getAttribute("href") || "").toLowerCase();
-        return alt === targetName || href === `/${targetName}`;
-      });
-      if (exact) return exact.src;
     }
 
     return "";
@@ -197,67 +189,55 @@
           duration_seconds: 0,
         },
       });
-    } catch {
-      // Extension reloaded
+    } catch (err) {
+      console.warn("[Media DNA] Konnte Twitch-Event nicht senden:", err);
     }
   }
 
-  setInterval(() => {
-    tickCount += 1;
-    if (tickCount % 4 === 0) refreshFlags();
+  function tick() {
+    try {
+      tickCount += 1;
+      if (tickCount % 4 === 0) refreshFlags();
 
-    const route = parseRoute();
-    const video = findActiveVideo();
-    const now = Date.now();
+      const route = parseRoute();
+      const video = findActiveVideo();
+      const now = Date.now();
 
-    if (!route || !video) {
-      if (wasPlaying && activeSnapshot) {
-        sendPayload(activeSnapshot, accumulatedSec, sessionWatchedSec, "paused");
+      if (!loggedFirstState) {
+        loggedFirstState = true;
+        console.log("[Media DNA] Twitch Check:", {
+          path: location.pathname,
+          route,
+          hasVideo: Boolean(video),
+          paused: video?.paused,
+          readyState: video?.readyState,
+        });
       }
-      lastTickMs = 0;
-      accumulatedSec = 0;
-      sessionWatchedSec = 0;
-      wasPlaying = false;
-      activeRouteKey = "";
-      activeCategorySlug = "";
-      activeSnapshot = null;
-      sentInitial = false;
-      pushStatus({ platform: "twitch", active: false, state: "idle", pauseReason: "" });
-      return;
-    }
 
-    const routeKey = route.isVod ? `vod:${route.vodId}` : `live:${route.channelFromUrl.toLowerCase()}`;
-    const snap = buildSnapshot(route);
-
-    // Kanalwechsel
-    if (routeKey !== activeRouteKey) {
-      if (wasPlaying && activeSnapshot) {
-        sendPayload(activeSnapshot, accumulatedSec, sessionWatchedSec, "paused");
-      }
-      activeRouteKey = routeKey;
-      activeCategorySlug = snap.catSlug;
-      activeSnapshot = snap;
-      accumulatedSec = 0;
-      sessionWatchedSec = 0;
-      sentInitial = false;
-      wasPlaying = false;
-      lastTickMs = now;
-    } else if (!route.isVod && snap.catSlug && snap.catSlug !== activeCategorySlug) {
-      // Kategorie-Wechsel mitten im Stream
-      if (!sentInitial && !activeCategorySlug) {
-        // Kategorie wurde beim initialen Laden gerade erst nachgeladen
-        activeCategorySlug = snap.catSlug;
-        activeSnapshot = snap;
-      } else {
-        if (accumulatedSec >= 5 || wasPlaying) {
+      if (!route || !video) {
+        if (wasPlaying && activeSnapshot) {
           sendPayload(activeSnapshot, accumulatedSec, sessionWatchedSec, "paused");
         }
-        console.log(
-          "[Media DNA] Twitch Kategorie-Wechsel:",
-          activeSnapshot?.category || "(leer)",
-          "->",
-          snap.category
-        );
+        lastTickMs = 0;
+        accumulatedSec = 0;
+        sessionWatchedSec = 0;
+        wasPlaying = false;
+        activeRouteKey = "";
+        activeCategorySlug = "";
+        activeSnapshot = null;
+        sentInitial = false;
+        pushStatus({ platform: "twitch", active: false, state: "idle", pauseReason: "" });
+        return;
+      }
+
+      const routeKey = route.isVod ? `vod:${route.vodId}` : `live:${route.channelFromUrl.toLowerCase()}`;
+      const snap = buildSnapshot(route);
+
+      if (routeKey !== activeRouteKey) {
+        if (wasPlaying && activeSnapshot) {
+          sendPayload(activeSnapshot, accumulatedSec, sessionWatchedSec, "paused");
+        }
+        activeRouteKey = routeKey;
         activeCategorySlug = snap.catSlug;
         activeSnapshot = snap;
         accumulatedSec = 0;
@@ -265,64 +245,85 @@
         sentInitial = false;
         wasPlaying = false;
         lastTickMs = now;
+      } else if (!route.isVod && snap.catSlug && snap.catSlug !== activeCategorySlug) {
+        if (!sentInitial && !activeCategorySlug) {
+          activeCategorySlug = snap.catSlug;
+          activeSnapshot = snap;
+        } else {
+          if (accumulatedSec >= 5 || wasPlaying) {
+            sendPayload(activeSnapshot, accumulatedSec, sessionWatchedSec, "paused");
+          }
+          activeCategorySlug = snap.catSlug;
+          activeSnapshot = snap;
+          accumulatedSec = 0;
+          sessionWatchedSec = 0;
+          sentInitial = false;
+          wasPlaying = false;
+          lastTickMs = now;
+        }
+      } else {
+        activeSnapshot = {
+          ...snap,
+          streamKey: activeSnapshot?.streamKey || snap.streamKey,
+        };
       }
-    } else {
-      activeSnapshot = {
-        ...snap,
-        streamKey: activeSnapshot?.streamKey || snap.streamKey,
-      };
-    }
 
-    const isMutedBlocked = flags.ignoreMutedTabs && (flags.tabMuted || video.muted || video.volume === 0);
-    const isPlaying = !video.paused && !video.ended && video.readyState >= 2;
+      const isMutedBlocked = flags.ignoreMutedTabs && (flags.tabMuted || video.muted || video.volume === 0);
+      const isPlaying = !video.paused && !video.ended && video.readyState >= 2;
 
-    if (flags.ignored || isMutedBlocked || !isPlaying) {
-      const pauseReason = flags.ignored ? "ignored" : isMutedBlocked ? "muted" : "";
-      if (wasPlaying || accumulatedSec >= 10) {
-        sendPayload(activeSnapshot, accumulatedSec, sessionWatchedSec, "paused");
+      if (flags.ignored || isMutedBlocked || !isPlaying) {
+        const pauseReason = flags.ignored ? "ignored" : isMutedBlocked ? "muted" : "";
+        if (wasPlaying || accumulatedSec >= 10) {
+          sendPayload(activeSnapshot, accumulatedSec, sessionWatchedSec, "paused");
+        }
+        accumulatedSec = 0;
+        wasPlaying = false;
+        lastTickMs = now;
+        pushStatus({
+          platform: "twitch",
+          active: false,
+          state: "paused",
+          pauseReason,
+          title: activeSnapshot.title,
+          channel: activeSnapshot.channel,
+          category: activeSnapshot.category,
+          watchedSeconds: Math.round(sessionWatchedSec),
+        });
+        return;
       }
-      accumulatedSec = 0;
-      wasPlaying = false;
+
+      if (lastTickMs > 0) {
+        const delta = Math.min(10, (now - lastTickMs) / 1000);
+        accumulatedSec += delta;
+        sessionWatchedSec += delta;
+      }
       lastTickMs = now;
+      wasPlaying = true;
+
+      const threshold = sentInitial ? 30 : 10;
+      if (accumulatedSec >= threshold) {
+        sendPayload(activeSnapshot, accumulatedSec, sessionWatchedSec, "playing");
+        accumulatedSec = 0;
+        sentInitial = true;
+      }
+
       pushStatus({
         platform: "twitch",
-        active: false,
-        state: "paused",
-        pauseReason,
+        active: true,
+        state: "playing",
+        pauseReason: "",
         title: activeSnapshot.title,
         channel: activeSnapshot.channel,
         category: activeSnapshot.category,
         watchedSeconds: Math.round(sessionWatchedSec),
       });
-      return;
+    } catch (err) {
+      console.error("[Media DNA] Twitch-Fehler:", err);
     }
+  }
 
-    if (lastTickMs > 0) {
-      const delta = Math.min(10, (now - lastTickMs) / 1000);
-      accumulatedSec += delta;
-      sessionWatchedSec += delta;
-    }
-    lastTickMs = now;
-    wasPlaying = true;
-
-    const threshold = sentInitial ? 30 : 10;
-    if (accumulatedSec >= threshold) {
-      sendPayload(activeSnapshot, accumulatedSec, sessionWatchedSec, "playing");
-      accumulatedSec = 0;
-      sentInitial = true;
-    }
-
-    pushStatus({
-      platform: "twitch",
-      active: true,
-      state: "playing",
-      pauseReason: "",
-      title: activeSnapshot.title,
-      channel: activeSnapshot.channel,
-      category: activeSnapshot.category,
-      watchedSeconds: Math.round(sessionWatchedSec),
-    });
-  }, 5000);
+  setTimeout(tick, 1500);
+  setInterval(tick, 5000);
 
   window.addEventListener("pagehide", () => {
     if (wasPlaying && activeSnapshot && accumulatedSec >= 5) {

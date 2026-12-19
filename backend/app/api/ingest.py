@@ -1,10 +1,14 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+import json
 import logging
+import re
 import secrets
+import sqlite3
 import threading
 import time
+import unicodedata
 import httpx
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel
@@ -48,6 +52,21 @@ class TwitchIngestPayload(BaseModel):
     watched_seconds: int = 0
     position_seconds: int = 0
     duration_seconds: int = 0
+
+
+def _slugify(val: str) -> str:
+    norm = unicodedata.normalize("NFKD", val or "").encode("ascii", "ignore").decode("ascii").lower()
+    return re.sub(r"[^a-z0-9]+", "-", norm).strip("-")[:60]
+
+
+def _parse_iso(ts: str | None) -> datetime | None:
+    if not ts:
+        return None
+    try:
+        dt = datetime.fromisoformat(str(ts).replace("Z", "+00:00"))
+        return dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
 
 
 def _verify_ingest_token(x_local_token: str | None) -> None:
@@ -246,7 +265,7 @@ def ingest_youtube_event(
                 "title": f"{channel} \u2013 {title}" if channel and channel != "Unknown Channel" else title,
                 "media_type": media_type,
                 "position_seconds": int(payload.watched_seconds),
-                "duration_seconds": 0,
+                "duration_seconds": int(payload.duration_seconds),
                 "ts": time.monotonic(),
             }
 
@@ -269,28 +288,93 @@ def ingest_twitch_event(
     now_iso = now.isoformat()
     started_iso = (now - timedelta(seconds=watched)).isoformat()
 
-    item = NormalizedMediaItem(
-        media_type="twitch",
-        source="twitch",
-        external_id=payload.stream_key,
-        title=title,
-        creator=channel,
-        genres=[category] if category else [],
-        tags=[category] if category else [],
-        metadata={
-            "url": payload.url,
-            "category": category,
-            "is_vod": payload.is_vod,
-            "duration_seconds": payload.duration_seconds,
-        },
-        cover_url=(payload.cover_url or "").strip() or None,
-        include_in_dna=True,
-    )
-
-    progress = None
-    is_completed = False
+    bare_key = f"live:{channel.lower()}"
+    cat_slug = _slugify(category)
+    if payload.is_vod:
+        resolved_key = payload.stream_key
+    elif cat_slug:
+        resolved_key = f"{bare_key}::{cat_slug}"
+    else:
+        resolved_key = bare_key
 
     with db_session() as conn:
+        # Smart-Merge fuer Live-Streams: verhindert Duplikate bei fehlender/nachgeladener Kategorie
+        if not payload.is_vod:
+            if not cat_slug:
+                recent_cat = conn.execute(
+                    """
+                    SELECT mi.external_id, mi.metadata_json, mi.title, MAX(ce.ended_at) AS last_end
+                    FROM media_items mi
+                    LEFT JOIN consumption_events ce ON ce.media_item_id = mi.id
+                    WHERE mi.source = 'twitch' AND mi.external_id LIKE ?
+                    GROUP BY mi.id
+                    ORDER BY COALESCE(MAX(ce.ended_at), mi.updated_at) DESC
+                    LIMIT 1
+                    """,
+                    (f"{bare_key}::%",),
+                ).fetchone()
+                if recent_cat:
+                    last_dt = _parse_iso(recent_cat["last_end"])
+                    same_title = (recent_cat["title"] or "").strip() == title
+                    if same_title or (last_dt and (now - last_dt).total_seconds() <= 1800):
+                        resolved_key = str(recent_cat["external_id"])
+                        try:
+                            meta = json.loads(recent_cat["metadata_json"] or "{}")
+                            category = str(meta.get("category") or "").strip() or category
+                        except ValueError:
+                            pass
+            else:
+                bare_row = conn.execute(
+                    """
+                    SELECT mi.id, mi.title, MAX(ce.ended_at) AS last_end
+                    FROM media_items mi
+                    LEFT JOIN consumption_events ce ON ce.media_item_id = mi.id
+                    WHERE mi.source = 'twitch' AND mi.external_id = ?
+                    GROUP BY mi.id
+                    """,
+                    (bare_key,),
+                ).fetchone()
+                if bare_row:
+                    last_dt = _parse_iso(bare_row["last_end"])
+                    same_title = (bare_row["title"] or "").strip() == title
+                    if same_title or (last_dt and (now - last_dt).total_seconds() <= 1800):
+                        cat_row = conn.execute(
+                            "SELECT id FROM media_items WHERE source = 'twitch' AND external_id = ?",
+                            (resolved_key,),
+                        ).fetchone()
+                        if not cat_row:
+                            conn.execute(
+                                "UPDATE media_items SET external_id = ? WHERE id = ?",
+                                (resolved_key, bare_row["id"]),
+                            )
+                        elif cat_row["id"] != bare_row["id"]:
+                            conn.execute(
+                                "UPDATE consumption_events SET media_item_id = ? WHERE media_item_id = ?",
+                                (cat_row["id"], bare_row["id"]),
+                            )
+                            try:
+                                conn.execute("DELETE FROM media_items WHERE id = ?", (bare_row["id"],))
+                            except sqlite3.IntegrityError:
+                                pass
+
+        item = NormalizedMediaItem(
+            media_type="twitch",
+            source="twitch",
+            external_id=resolved_key,
+            title=title,
+            creator=channel,
+            genres=[category] if category else [],
+            tags=[category] if category else [],
+            metadata={
+                "url": payload.url,
+                "category": category,
+                "is_vod": payload.is_vod,
+                "duration_seconds": 0,
+            },
+            cover_url=(payload.cover_url or "").strip() or None,
+            include_in_dna=True,
+        )
+
         item_id = upsert_media_item(conn, item)
         inserted = False
 
@@ -308,34 +392,29 @@ def ingest_twitch_event(
 
             merged = False
             if last_ev and last_ev["ended_at"]:
-                try:
-                    last_dt = datetime.fromisoformat(str(last_ev["ended_at"]).replace("Z", "+00:00"))
-                    if last_dt.tzinfo is None:
-                        last_dt = last_dt.replace(tzinfo=timezone.utc)
-                    if (now - last_dt).total_seconds() <= 300:
-                        new_dur = int(last_ev["duration_seconds"] or 0) + watched
-                        conn.execute(
-                            """
-                            UPDATE consumption_events
-                            SET ended_at = ?, duration_seconds = ?, progress_percent = ?, is_completed = ?
-                            WHERE id = ?
-                            """,
-                            (now_iso, new_dur, progress, 1 if is_completed else 0, last_ev["id"]),
-                        )
-                        merged = True
-                except ValueError:
-                    pass
+                last_dt = _parse_iso(last_ev["ended_at"])
+                if last_dt and (now - last_dt).total_seconds() <= 900:
+                    new_dur = int(last_ev["duration_seconds"] or 0) + watched
+                    conn.execute(
+                        """
+                        UPDATE consumption_events
+                        SET ended_at = ?, duration_seconds = ?, progress_percent = NULL, is_completed = 0
+                        WHERE id = ?
+                        """,
+                        (now_iso, new_dur, last_ev["id"]),
+                    )
+                    merged = True
 
             if not merged:
                 ev = NormalizedEvent(
                     source="twitch",
-                    external_id=payload.stream_key,
+                    external_id=resolved_key,
                     started_at=started_iso,
                     ended_at=now_iso,
                     duration_seconds=watched,
-                    progress_percent=progress,
-                    is_completed=is_completed,
-                    event_hash=make_event_hash("twitch", "ext", payload.stream_key, now_iso),
+                    progress_percent=None,
+                    is_completed=False,
+                    event_hash=make_event_hash("twitch", "ext", resolved_key, now_iso),
                     raw_meta={"kind": "browser_extension", "is_vod": payload.is_vod, "category": category},
                 )
                 inserted = insert_event(conn, item_id, ev)
