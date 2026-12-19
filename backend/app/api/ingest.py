@@ -246,7 +246,7 @@ def ingest_youtube_event(
                 "title": f"{channel} \u2013 {title}" if channel and channel != "Unknown Channel" else title,
                 "media_type": media_type,
                 "position_seconds": int(payload.watched_seconds),
-                "duration_seconds": int(payload.duration_seconds),
+                "duration_seconds": 0,
                 "ts": time.monotonic(),
             }
 
@@ -287,12 +287,8 @@ def ingest_twitch_event(
         include_in_dna=True,
     )
 
-    progress = (
-        round(min(100.0, (payload.position_seconds / payload.duration_seconds) * 100.0), 1)
-        if payload.is_vod and payload.duration_seconds > 0
-        else None
-    )
-    is_completed = bool(progress is not None and progress >= 85.0)
+    progress = None
+    is_completed = False
 
     with db_session() as conn:
         item_id = upsert_media_item(conn, item)
@@ -354,7 +350,7 @@ def ingest_twitch_event(
             _twitch_live_state = {
                 "title": live_title,
                 "position_seconds": int(payload.position_seconds),
-                "duration_seconds": int(payload.duration_seconds),
+                "duration_seconds": 0,
                 "ts": time.monotonic(),
             }
 
