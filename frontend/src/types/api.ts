@@ -43,6 +43,10 @@ export interface OverviewKpis {
   current_streak_days: number
   unique_titles: number
   total_events: number
+  total_hours_delta_pct?: number | null
+  active_days_delta?: number | null
+  unique_titles_delta_pct?: number | null
+  total_events_delta_pct?: number | null
 }
 
 export interface LiveNowInfo {
@@ -97,6 +101,7 @@ export interface OverviewResponse {
   daily_activity: DailyActivityPoint[]
   top_tags: TagStat[]
   recent_items: RecentItemStat[]
+  hourly_heatmap?: HeatmapCell[]
 }
 
 // ─── Media DNA ──────────────────────────────────────────────────────────────
@@ -258,6 +263,9 @@ export interface ReviewResponse {
   top_series: ReviewScreenItem[]
   top_youtube_channels: ReviewYouTubeChannel[]
   top_genres: Array<{ tag: string; weight: number }>
+  hourly_heatmap?: HeatmapCell[]
+  twitch_recap?: TwitchRecap
+  cross_media_obsessions?: CrossMediaObsession[]
 }
 
 // ─── Discord Wrapped ────────────────────────────────────────────────────────
@@ -500,4 +508,61 @@ export interface ItemUpdateResponse {
   include_in_dna: boolean
   updated_events: number
   total_seconds: number
+}
+
+export interface HeatmapCell {
+  weekday: number
+  hour: number
+  hours: number
+  events: number
+  top_media_type?: MediaType | null
+}
+
+export interface TwitchRecapLongestSession {
+  streamer: string
+  title: string
+  category: string | null
+  hours: number
+  date: string
+}
+
+export interface TwitchRecapStreamer {
+  streamer: string
+  hours: number
+  sessions: number
+  cover_url: string | null
+  top_category: string | null
+}
+
+export interface TwitchRecapCategory {
+  category: string
+  hours: number
+  sessions: number
+  streamers_count: number
+}
+
+export interface TwitchRecap {
+  total_hours: number
+  total_sessions: number
+  unique_streamers: number
+  unique_categories: number
+  longest_session: TwitchRecapLongestSession | null
+  top_streamers: TwitchRecapStreamer[]
+  top_categories: TwitchRecapCategory[]
+}
+
+export interface CrossMediaBreakdown {
+  media_type: MediaType
+  hours: number
+  events: number
+}
+
+export interface CrossMediaObsession {
+  subject: string
+  cover_url: string | null
+  score: number
+  total_hours: number
+  total_events: number
+  media_count: number
+  breakdown: CrossMediaBreakdown[]
 }

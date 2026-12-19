@@ -4,6 +4,7 @@ import { Panel, PanelMessage } from '../components/Panel'
 import { KpiStrip } from '../components/KpiStrip'
 import { TopTags } from '../components/TopTags'
 import { RecentItems } from '../components/RecentItems'
+import { ActivityHeatmap } from '../components/charts/ActivityHeatmap'
 import { DailyActivityChart } from '../components/charts/DailyActivityChart'
 import { MediaBreakdownChart } from '../components/charts/MediaBreakdownChart'
 import { formatInt } from '../lib/format'
@@ -126,20 +127,30 @@ export default function OverviewPage({
           </PanelMessage>
         </Panel>
       ) : (
-        <div className="grid gap-5 lg:grid-cols-3">
-          <Panel
-            title={activeLabel ? `${t('overview.dailyActivity')} · ${activeLabel}` : t('overview.dailyActivity')}
-            note={t('overview.hoursPerDay')}
-            className={mediaType ? 'lg:col-span-3' : 'lg:col-span-2'}
-          >
-            <DailyActivityChart data={data.daily_activity} />
-          </Panel>
-          {!mediaType && (
-            <Panel title={t('overview.byMediaType')}>
-              <MediaBreakdownChart data={data.by_media_type} />
+        <>
+          <div className="grid gap-5 lg:grid-cols-3">
+            <Panel
+              title={activeLabel ? `${t('overview.dailyActivity')} · ${activeLabel}` : t('overview.dailyActivity')}
+              note={t('overview.hoursPerDay')}
+              className={mediaType ? 'lg:col-span-3' : 'lg:col-span-2'}
+            >
+              <DailyActivityChart data={data.daily_activity} />
+            </Panel>
+            {!mediaType && (
+              <Panel title={t('overview.byMediaType')}>
+                <MediaBreakdownChart data={data.by_media_type} />
+              </Panel>
+            )}
+          </div>
+
+          {(data.hourly_heatmap?.length ?? 0) > 0 && (
+            <Panel
+              title={activeLabel ? `${t('heatmap.title')} · ${activeLabel}` : t('heatmap.title')}
+            >
+              <ActivityHeatmap cells={data.hourly_heatmap ?? []} />
             </Panel>
           )}
-        </div>
+        </>
       )}
 
       <div className="grid gap-5 lg:grid-cols-3">

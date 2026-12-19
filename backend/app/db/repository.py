@@ -9,6 +9,7 @@ from typing import Any
 from app.schemas.models import (
     CollectorStatus,
     DailyActivityPoint,
+    HeatmapCell,
     LiveNowInfo,
     MediaTypeBreakdown,
     NormalizedEvent,
@@ -24,6 +25,25 @@ ALL_MEDIA_TYPES = ("game", "youtube", "youtube_short", "series", "movie", "music
 
 def utc_now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _parse_local_dt(iso_str: str) -> datetime | None:
+    try:
+        s = str(iso_str).strip()
+        if s.endswith("Z"):
+            s = s[:-1] + "+00:00"
+        dt = datetime.fromisoformat(s)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone()
+    except Exception:
+        return None
+
+
+def _pct_delta(current: float, previous: float) -> float | None:
+    if previous <= 0:
+        return None
+    return round(((current - previous) / previous) * 100.0, 1)
 
 
 def get_media_item(conn: sqlite3.Connection, source: str, external_id: str) -> dict[str, Any] | None:
@@ -333,26 +353,30 @@ def get_overview_stats(
     limit: int = 25,
 ) -> OverviewResponse:
     now_utc = datetime.now(timezone.utc)
-    conditions: list[str] = []
-    params: list[Any] = []
-
-    if days > 0:
-        cutoff_iso = (now_utc - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
-        conditions.append("e.started_at >= ?")
-        params.append(cutoff_iso)
+    base_conditions: list[str] = []
+    base_params: list[Any] = []
 
     if media_type:
-        conditions.append("m.media_type = ?")
-        params.append(media_type)
+        base_conditions.append("m.media_type = ?")
+        base_params.append(media_type)
 
     q_clean = (search or "").strip().lower()
     if q_clean:
         escaped = q_clean.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
         like_pat = f"%{escaped}%"
-        conditions.append(
+        base_conditions.append(
             "(LOWER(m.title) LIKE ? ESCAPE '\\' OR LOWER(COALESCE(m.creator, '')) LIKE ? ESCAPE '\\')"
         )
-        params.extend([like_pat, like_pat])
+        base_params.extend([like_pat, like_pat])
+
+    conditions = list(base_conditions)
+    params = list(base_params)
+    cutoff_iso: str | None = None
+
+    if days > 0:
+        cutoff_iso = (now_utc - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        conditions.append("e.started_at >= ?")
+        params.append(cutoff_iso)
 
     where_clause = f"WHERE {' AND '.join(conditions)}" if conditions else ""
 
@@ -396,6 +420,11 @@ def get_overview_stats(
     tag_weights: dict[str, float] = defaultdict(float)
     tag_sources: dict[str, set[str]] = defaultdict(set)
 
+    # 24x7 Heatmap (lokale Zeit)
+    hm_sec: dict[tuple[int, int], int] = defaultdict(int)
+    hm_events: dict[tuple[int, int], int] = defaultdict(int)
+    hm_type_sec: dict[tuple[int, int], dict[str, int]] = defaultdict(lambda: defaultdict(int))
+
     for r in rows:
         sec = int(r["duration_seconds"] or 0)
         hours = sec / 3600.0
@@ -409,6 +438,13 @@ def get_overview_stats(
         type_seconds[mtype] += sec
         type_items[mtype].add(item_id)
         daily_map[day_str][mtype] = daily_map[day_str].get(mtype, 0.0) + hours
+
+        dt_local = _parse_local_dt(str(r["started_at"]))
+        if dt_local:
+            cell_key = (dt_local.weekday(), dt_local.hour)
+            hm_sec[cell_key] += sec
+            hm_events[cell_key] += 1
+            hm_type_sec[cell_key][mtype] += max(sec, 60)
 
         if item_id not in item_agg:
             genres = json.loads(r["genres_json"] or "[]")
@@ -436,6 +472,39 @@ def get_overview_stats(
         agg["event_count"] += 1
         if r["started_at"] > agg["last_consumed_at"]:
             agg["last_consumed_at"] = r["started_at"]
+
+    # Perioden-Deltas vs. direkt vorherige Periode [now - 2*days, now - days)
+    total_hours_delta_pct: float | None = None
+    active_days_delta: int | None = None
+    unique_titles_delta_pct: float | None = None
+    total_events_delta_pct: float | None = None
+
+    if days > 0 and cutoff_iso is not None:
+        prev_cutoff_iso = (now_utc - timedelta(days=days * 2)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        prev_conds = [*base_conditions, "e.started_at >= ?", "e.started_at < ?"]
+        prev_params = [*base_params, prev_cutoff_iso, cutoff_iso]
+        prev_row = conn.execute(
+            f"""
+            SELECT
+                COALESCE(SUM(e.duration_seconds), 0) AS total_sec,
+                COUNT(*) AS total_events,
+                COUNT(DISTINCT m.id) AS unique_titles,
+                COUNT(DISTINCT substr(e.started_at, 1, 10)) AS active_days
+            FROM consumption_events e
+            JOIN media_items m ON m.id = e.media_item_id
+            WHERE {' AND '.join(prev_conds)}
+            """,
+            tuple(prev_params),
+        ).fetchone()
+        if prev_row and int(prev_row["total_events"] or 0) > 0:
+            prev_sec = int(prev_row["total_sec"] or 0)
+            prev_events = int(prev_row["total_events"] or 0)
+            prev_titles = int(prev_row["unique_titles"] or 0)
+            prev_days = int(prev_row["active_days"] or 0)
+            total_hours_delta_pct = _pct_delta(total_seconds / 3600.0, prev_sec / 3600.0)
+            active_days_delta = len(active_dates) - prev_days
+            unique_titles_delta_pct = _pct_delta(float(len(unique_item_ids)), float(prev_titles))
+            total_events_delta_pct = _pct_delta(float(len(rows)), float(prev_events))
 
     for agg in item_agg.values():
         if not agg["include_in_dna"] and media_type != "youtube_short":
@@ -487,6 +556,20 @@ def get_overview_stats(
                 )
             )
 
+    hourly_heatmap: list[HeatmapCell] = []
+    for (wd, hr), ev_count in sorted(hm_events.items()):
+        type_map = hm_type_sec[(wd, hr)]
+        top_mtype = max(type_map.items(), key=lambda kv: kv[1])[0] if type_map else None
+        hourly_heatmap.append(
+            HeatmapCell(
+                weekday=wd,
+                hour=hr,
+                hours=round(hm_sec[(wd, hr)] / 3600.0, 3),
+                events=ev_count,
+                top_media_type=top_mtype,  # type: ignore[arg-type]
+            )
+        )
+
     top_tags = [
         TagStat(tag=tag, weight=round(w, 1), sources=sorted(tag_sources[tag]))
         for tag, w in sorted(tag_weights.items(), key=lambda kv: kv[1], reverse=True)[:18]
@@ -513,6 +596,7 @@ def get_overview_stats(
                 total_hours_all_time=round(max(meta_playtime_hrs, event_all_time_hrs), 4),
                 progress_percent=agg["progress_percent"],
                 tags=agg["tags"][:6],
+                include_in_dna=agg["include_in_dna"],
             )
         )
 
@@ -524,10 +608,15 @@ def get_overview_stats(
             current_streak_days=_calculate_streak(conn, media_type=media_type),
             unique_titles=len(unique_item_ids),
             total_events=len(rows),
+            total_hours_delta_pct=total_hours_delta_pct,
+            active_days_delta=active_days_delta,
+            unique_titles_delta_pct=unique_titles_delta_pct,
+            total_events_delta_pct=total_events_delta_pct,
         ),
         live_now=live_now,
         by_media_type=by_media_type,
         daily_activity=daily_activity,
+        hourly_heatmap=hourly_heatmap,
         top_tags=top_tags,
         recent_items=recent_items,
     )

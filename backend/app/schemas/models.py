@@ -69,6 +69,10 @@ class OverviewKpis(BaseModel):
     current_streak_days: int
     unique_titles: int
     total_events: int
+    total_hours_delta_pct: float | None = None
+    active_days_delta: int | None = None
+    unique_titles_delta_pct: float | None = None
+    total_events_delta_pct: float | None = None
 
 
 class LiveNowInfo(BaseModel):
@@ -112,6 +116,15 @@ class RecentItemStat(BaseModel):
     total_hours_all_time: float
     progress_percent: float | None = None
     tags: list[str] = Field(default_factory=list)
+    include_in_dna: bool = True
+
+
+class HeatmapCell(BaseModel):
+    weekday: int
+    hour: int
+    hours: float
+    events: int
+    top_media_type: MediaType | None = None
 
 
 class OverviewResponse(BaseModel):
@@ -122,6 +135,7 @@ class OverviewResponse(BaseModel):
     daily_activity: list[DailyActivityPoint]
     top_tags: list[TagStat]
     recent_items: list[RecentItemStat]
+    hourly_heatmap: list[HeatmapCell] = Field(default_factory=list)
 
 
 # --- Ingest Payloads ---
