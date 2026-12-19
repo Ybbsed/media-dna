@@ -52,6 +52,7 @@ export interface LiveNowInfo {
   state: 'playing' | 'paused'
   position_seconds: number
   duration_seconds: number
+  also_playing?: LiveNowInfo[]
 }
 
 export interface MediaTypeBreakdown {

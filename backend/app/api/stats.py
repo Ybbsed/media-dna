@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, Query
 
+from app.api.ingest import get_youtube_live_now
 from app.collectors.listenbrainz import ListenBrainzCollector, listenbrainz_live_worker
 from app.collectors.spotify import SpotifyCollector, spotify_live_worker
 from app.collectors.steam import SteamCollector
@@ -78,11 +79,19 @@ def stats_overview(
         raise HTTPException(status_code=400, detail="days muss einer von 0, 7, 14, 30, 90, 365 sein.")
     if media_type is not None and media_type not in ALL_MEDIA_TYPES:
         raise HTTPException(status_code=400, detail=f"Unbekannter media_type: {media_type}")
-    live_now = (
-        ynotv_ipc_worker.get_live_now()
-        or spotify_live_worker.get_live_now()
-        or listenbrainz_live_worker.get_live_now()
-    )
+    candidates = [
+        ynotv_ipc_worker.get_live_now(),
+        get_youtube_live_now(),
+        spotify_live_worker.get_live_now(),
+        listenbrainz_live_worker.get_live_now(),
+    ]
+    active = [c for c in candidates if c is not None and c.state == "playing"]
+    if active:
+        live_now = active[0].model_copy(
+            update={"also_playing": [x.model_dump() for x in active[1:2]]}
+        )
+    else:
+        live_now = None
     with db_session() as conn:
         return get_overview_stats(
             conn,

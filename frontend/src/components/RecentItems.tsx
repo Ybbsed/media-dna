@@ -5,6 +5,7 @@ import { mediaMeta } from '../lib/theme'
 import { SourceBadge } from './Badge'
 
 const PAGE_STEP = 50
+const DONE_COLOR = '#10B981'
 
 function Cover({ item }: { item: RecentItemStat }) {
   const [failed, setFailed] = useState(false)
@@ -67,8 +68,10 @@ export function RecentItems({ items }: { items: RecentItemStat[] }) {
     <div>
       <ul className="divide-y divide-hairline">
         {shown.map((item) => {
-          const progress = clampPercent(item.progress_percent)
-          const color = mediaMeta(item.media_type).color
+          const rawProgress = clampPercent(item.progress_percent)
+          const progress = rawProgress !== null && rawProgress >= 95 ? 100 : rawProgress
+          const isDone = progress !== null && progress >= 92
+          const barColor = isDone ? DONE_COLOR : mediaMeta(item.media_type).color
           return (
             <li key={item.id} className="flex items-center gap-4 py-3 first:pt-0 last:pb-0">
               <Cover item={item} />
@@ -96,9 +99,11 @@ export function RecentItems({ items }: { items: RecentItemStat[] }) {
                       aria-valuemax={100}
                       aria-valuenow={Math.round(progress)}
                     >
-                      <div className="h-full rounded-full" style={{ width: `${progress}%`, backgroundColor: color }} />
+                      <div className="h-full rounded-full" style={{ width: `${progress}%`, backgroundColor: barColor }} />
                     </div>
-                    <span className="num w-9 text-right text-xs text-ink-3">{formatPercent(progress)}</span>
+                    <span className={`num w-9 text-right text-xs ${isDone ? 'text-[#10B981]' : 'text-ink-3'}`}>
+                      {formatPercent(progress)}
+                    </span>
                   </div>
                 )}
               </div>
