@@ -77,6 +77,12 @@ GROUPS: tuple[GroupDef, ...] = (
         ),
     ),
     GroupDef(
+        "regal", "Regal (Buecher, Hoerbuecher & Manga)", "Lokale Regal-Instanz fuer Hoerbuch-, E-Book- und Manga-Fortschritt (inkl. KOReader).", True,
+        (
+            FieldDef("REGAL_URL", "Regal Server-URL", "text", "Lokale Adresse deiner Regal-Instanz.", "http://127.0.0.1:8765"),
+        ),
+    ),
+    GroupDef(
         "ynotv", "ynoTV & TMDB", "Live-TV, Filme und Serien aus ynoTV, angereichert über TMDB.", True,
         (
             FieldDef("YNOTV_DB_PATH", "ynoTV-Datenbank", "path", "Umgebungsvariablen wie %APPDATA% sind erlaubt.", "%APPDATA%\\com.ynotv.app\\ynotv.db", must_exist=True),

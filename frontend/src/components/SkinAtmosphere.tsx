@@ -128,29 +128,33 @@ export function SkinAtmosphere() {
           </g>
         </svg>
 
-        {/* Halbmond oben rechts */}
+        {/* Ruhiger Halbmond oben rechts */}
         <svg
-          className="atmo-moon absolute right-[5%] top-[7%] h-24 w-24 opacity-80 sm:h-28 sm:w-28"
-          viewBox="0 0 100 100"
+          className="atmo-moon absolute right-[5%] top-[7%] h-24 w-24 opacity-85 sm:h-28 sm:w-28"
+          viewBox="0 0 120 120"
           fill="none"
         >
           <defs>
-            <radialGradient id="moonHalo" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#FDE68A" stopOpacity="0.34" />
-              <stop offset="100%" stopColor="#FDE68A" stopOpacity="0" />
+            <radialGradient id="moonGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#FDE68A" stopOpacity="0.28" />
+              <stop offset="55%" stopColor="#F59E0B" stopOpacity="0.08" />
+              <stop offset="100%" stopColor="#F59E0B" stopOpacity="0" />
             </radialGradient>
-            <linearGradient id="moonFill" x1="20%" y1="15%" x2="80%" y2="85%">
-              <stop offset="0%" stopColor="#FFFBEB" />
-              <stop offset="100%" stopColor="#FCD34D" />
+            <linearGradient id="moonCrescent" x1="18%" y1="12%" x2="82%" y2="88%">
+              <stop offset="0%" stopColor="#FFFDF5" />
+              <stop offset="60%" stopColor="#FDE68A" />
+              <stop offset="100%" stopColor="#FBBF24" />
             </linearGradient>
+            <mask id="moonCutout">
+              <rect width="120" height="120" fill="#000" />
+              <circle cx="58" cy="60" r="26" fill="#fff" />
+              <circle cx="71" cy="53" r="22" fill="#000" />
+            </mask>
           </defs>
-          <circle cx="50" cy="50" r="46" fill="url(#moonHalo)" />
-          <path
-            d="M58 24A24 24 0 1 0 77 65A19 19 0 1 1 58 24Z"
-            fill="url(#moonFill)"
-          />
-          <circle cx="71" cy="34" r="2" fill="#FEF3C7" />
-          <circle cx="77" cy="43" r="1.2" fill="#FEF3C7" opacity="0.8" />
+          <circle cx="58" cy="60" r="54" fill="url(#moonGlow)" />
+          <g transform="rotate(-18 58 60)">
+            <rect x="20" y="20" width="80" height="80" fill="url(#moonCrescent)" mask="url(#moonCutout)" />
+          </g>
         </svg>
 
         {/* Funkelnde Sterne */}

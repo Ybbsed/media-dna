@@ -11,6 +11,7 @@ from app.api.settings import _require_local
 from app.collectors.listenbrainz import ListenBrainzCollector, listenbrainz_live_worker
 from app.collectors.spotify import SpotifyCollector, spotify_live_worker
 from app.collectors.steam import SteamCollector
+from app.collectors.regal import RegalCollector
 from app.collectors.ynotv_db import YnoTVCollector
 from app.collectors.ynotv_ipc import ynotv_ipc_worker
 from app.collectors.youtube_enrich import YouTubeEnrichCollector
@@ -56,6 +57,12 @@ async def sync_collector(collector_name: str) -> SyncResponse:
             return await SteamCollector().run_sync()
         except Exception as exc:
             raise HTTPException(status_code=500, detail=f"Steam-Sync fehlgeschlagen: {exc}") from exc
+
+    if collector_name == "regal":
+        try:
+            return await RegalCollector().run_sync()
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=f"Regal-Sync fehlgeschlagen: {exc}") from exc
 
     if collector_name == "ynotv":
         try:

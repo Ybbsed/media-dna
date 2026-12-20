@@ -24,6 +24,9 @@ export const MEDIA_ORDER: readonly MediaType[] = [
   'movie',
   'series',
   'live_tv',
+  'audiobook',
+  'ebook',
+  'manga',
 ]
 
 export const MEDIA_META: Record<MediaType, { label: string; color: string }> = {
@@ -35,6 +38,9 @@ export const MEDIA_META: Record<MediaType, { label: string; color: string }> = {
   youtube_short: { label: 'YT Shorts', color: '#FF5E7E' },
   twitch: { label: 'Twitch', color: '#9146FF' },
   live_tv: { label: 'Live-TV', color: '#14B8A6' },
+  audiobook: { label: 'Hörbuch', color: '#FACC15' },
+  ebook: { label: 'E-Book', color: '#818CF8' },
+  manga: { label: 'Manga', color: '#EC4899' },
 }
 
 /** Tolerant gegenüber unbekannten Medienarten aus dem Backend. */
@@ -49,6 +55,7 @@ export function mediaMeta(type: string): { label: string; color: string } {
 const SOURCE_META: Record<string, { label: string; media: MediaType }> = {
   steam: { label: 'Steam', media: 'game' },
   ynotv: { label: 'ynoTV', media: 'live_tv' },
+  regal: { label: 'Regal', media: 'audiobook' },
   stremio: { label: 'Stremio', media: 'movie' },
   spotify: { label: 'Spotify', media: 'music' },
   listenbrainz: { label: 'ListenBrainz', media: 'music' },

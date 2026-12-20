@@ -269,6 +269,7 @@ html[data-skin="obsidian"][data-ambient="dynamic"] .dna-stage::before {
 /* ─── SkinAtmosphere Layer & Animationen ─────────────────────────────────── */
 
 .skin-atmo {
+  contain: strict;
   position: fixed;
   inset: 0;
   pointer-events: none;
@@ -437,13 +438,13 @@ html[data-skin="obsidian"][data-ambient="dynamic"] .dna-stage::before {
 
 .dna-sidebar {
   background: var(--shell-sidebar-bg);
-  backdrop-filter: blur(var(--panel-blur));
+  /* backdrop-filter deaktiviert fuer snappige Hover-Performance */
   border-right: 1px solid var(--panel-border);
 }
 
 .dna-header {
   background: var(--shell-header-bg);
-  backdrop-filter: blur(14px);
+  /* backdrop-filter deaktiviert fuer snappige Hover-Performance */
   border-bottom: 1px solid var(--panel-border);
 }
 
@@ -452,8 +453,8 @@ html[data-skin="obsidian"][data-ambient="dynamic"] .dna-stage::before {
   border: 1px solid var(--panel-border);
   border-radius: var(--radius-md);
   box-shadow: var(--panel-shadow);
-  backdrop-filter: blur(var(--panel-blur));
-  transition: border-color 160ms ease, box-shadow 160ms ease, background 180ms ease;
+  /* backdrop-filter deaktiviert fuer snappige Hover-Performance */
+  transition: border-color 75ms ease, background-color 75ms ease;
 }
 
 .dna-panel-header {
@@ -476,9 +477,9 @@ html[data-skin="notebook"] .dna-panel-header {
   border: 1px solid var(--panel-border);
   border-radius: var(--radius-md);
   box-shadow: var(--panel-shadow);
-  backdrop-filter: blur(var(--panel-blur));
+  /* backdrop-filter deaktiviert fuer snappige Hover-Performance */
   padding: var(--kpi-pad-y) var(--kpi-pad-x);
-  transition: transform 150ms ease, border-color 150ms ease;
+  transition: transform 75ms ease, border-color 75ms ease;
 }
 
 .dna-kpi:hover {

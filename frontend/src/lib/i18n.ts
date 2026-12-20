@@ -41,6 +41,9 @@ export const MEDIA_LABELS: Record<Lang, Record<MediaType, string>> = {
     game: 'Spiele',
     live_tv: 'Live-TV',
     twitch: 'Twitch',
+    audiobook: 'Hörbücher',
+    ebook: 'E-Books',
+    manga: 'Manga',
   },
   en: {
     movie: 'Movies',
@@ -51,6 +54,9 @@ export const MEDIA_LABELS: Record<Lang, Record<MediaType, string>> = {
     game: 'Games',
     live_tv: 'Live TV',
     twitch: 'Twitch',
+    audiobook: 'Audiobooks',
+    ebook: 'E-Books',
+    manga: 'Manga',
   },
 }
 

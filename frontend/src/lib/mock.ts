@@ -102,7 +102,7 @@ export function buildMockOverview(days: RangeDays): OverviewResponse {
     }
   }
   const total_hours = round2([...totals.values()].reduce((a, b) => a + b, 0))
-  const perTitle: Record<MediaType, number> = { game: 12, movie: 1.8, series: 1.2, music: 0.25, youtube: 0.5, youtube_short: 0.03, live_tv: 2, twitch: 1.5 }
+  const perTitle: Record<MediaType, number> = { game: 12, movie: 1.8, series: 1.2, music: 0.25, youtube: 0.5, youtube_short: 0.03, live_tv: 2, twitch: 1.5, audiobook: 8, ebook: 6, manga: 3 }
 
   const by_media_type: MediaTypeBreakdown[] = MEDIA_ORDER.filter((t) => totals.has(t)).map((t) => {
     const hours = round2(totals.get(t) ?? 0)

@@ -24,6 +24,7 @@ from app.collectors.spotify import (
     spotify_live_worker,
 )
 from app.collectors.steam import SteamCollector
+from app.collectors.regal import RegalCollector
 from app.collectors.ynotv_db import YnoTVCollector
 from app.collectors.ynotv_ipc import ynotv_ipc_worker
 from app.collectors.youtube_enrich import YouTubeEnrichCollector
@@ -45,6 +46,16 @@ async def _scheduled_steam_sync() -> None:
         logger.info("Steam Auto-Sync OK: %s Items, %s Events", res.items_upserted, res.events_inserted)
     except Exception as exc:
         logger.warning("Steam Auto-Sync Fehler: %s", exc)
+
+
+async def _scheduled_regal_sync() -> None:
+    if not get_settings().regal_url.strip():
+        return
+    try:
+        res = await RegalCollector().run_sync()
+        logger.info("Regal Auto-Sync OK: %s Items, %s Events", res.items_upserted, res.events_inserted)
+    except Exception as exc:
+        logger.debug("Regal Auto-Sync uebersprungen: %s", exc)
 
 
 async def _scheduled_ynotv_sync() -> None:
@@ -112,6 +123,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     listenbrainz_live_worker.start()
     scheduler.add_job(_scheduled_steam_sync, "interval", minutes=60, id="steam_sync", replace_existing=True)
     scheduler.add_job(_scheduled_ynotv_sync, "interval", minutes=15, id="ynotv_sync", replace_existing=True)
+    scheduler.add_job(_scheduled_regal_sync, "interval", minutes=15, id="regal_sync", replace_existing=True)
     scheduler.add_job(_scheduled_spotify_sync, "interval", minutes=10, id="spotify_sync", replace_existing=True)
     scheduler.add_job(_scheduled_listenbrainz_sync, "interval", minutes=15, id="listenbrainz_sync", replace_existing=True)
     scheduler.add_job(_scheduled_youtube_enrich, "interval", hours=6, id="youtube_enrich", replace_existing=True)

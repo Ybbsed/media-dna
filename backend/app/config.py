@@ -35,6 +35,9 @@ class Settings(BaseSettings):
     tmdb_read_access_token: str = ""
     vod_min_progress_percent: float = 25.0
 
+    # Regal Bridge (Hoerbuecher, E-Books, Manga)
+    regal_url: str = "http://127.0.0.1:8765"
+
     # Phase 3: Musik (Spotify Web API + ListenBrainz)
     spotify_client_id: str = ""
     spotify_client_secret: str = ""
