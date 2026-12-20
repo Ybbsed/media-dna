@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import httpx
@@ -131,6 +131,59 @@ def _passes_min_threshold(dur_sec: int, prog_pct: float | None, is_comp: bool, m
     if prog_pct is not None:
         return prog_pct >= min_pct
     return dur_sec >= 600
+
+
+
+BULK_IMPORT_MIN_EVENTS = 6
+BULK_IMPORT_MAX_GAP_SECONDS = 30
+
+
+def _parse_iso_utc(raw: str) -> datetime | None:
+    try:
+        s = (raw or "").strip()
+        if s.endswith("Z"):
+            s = s[:-1] + "+00:00"
+        dt = datetime.fromisoformat(s)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc)
+    except Exception:
+        return None
+
+
+def neutralize_bulk_import_bursts(events: list[NormalizedEvent]) -> int:
+    """Erkennt Bulk-Import-Bursts (>= 6 VOD-Events in <= 30s) und verschiebt sie auf eine historische Baseline."""
+    parsed: list[tuple[datetime, NormalizedEvent]] = []
+    for ev in events:
+        dt = _parse_iso_utc(ev.started_at)
+        if dt is not None:
+            parsed.append((dt, ev))
+    if len(parsed) < BULK_IMPORT_MIN_EVENTS:
+        return 0
+
+    parsed.sort(key=lambda pair: pair[0])
+    clusters: list[list[tuple[datetime, NormalizedEvent]]] = []
+    cur: list[tuple[datetime, NormalizedEvent]] = [parsed[0]]
+
+    for dt, ev in parsed[1:]:
+        if (dt - cur[-1][0]).total_seconds() <= BULK_IMPORT_MAX_GAP_SECONDS:
+            cur.append((dt, ev))
+        else:
+            clusters.append(cur)
+            cur = [(dt, ev)]
+    clusters.append(cur)
+
+    neutralized = 0
+    for cluster in clusters:
+        if len(cluster) < BULK_IMPORT_MIN_EVENTS:
+            continue
+        import_dt = cluster[0][0]
+        baseline_iso = (import_dt - timedelta(days=366)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        for _, ev in cluster:
+            ev.raw_meta = {**ev.raw_meta, "bulk_import": True, "imported_at": ev.started_at}
+            ev.started_at = baseline_iso
+            neutralized += 1
+    return neutralized
 
 
 class YnoTVCollector(BaseCollector):
@@ -519,4 +572,5 @@ class YnoTVCollector(BaseCollector):
                     enriched += 1
                     await asyncio.sleep(0.08)
 
+        neutralize_bulk_import_bursts(events)
         return list(items_by_key.values()), events

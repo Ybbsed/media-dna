@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
@@ -44,6 +45,15 @@ def _pct_delta(current: float, previous: float) -> float | None:
     if previous <= 0:
         return None
     return round(((current - previous) / previous) * 100.0, 1)
+
+
+
+def _norm_music_title(raw: str) -> str:
+    s = (raw or "").strip().lower()
+    cleaned = re.sub(r"\s*[\(\[].*?[\)\]]\s*", " ", s)
+    cleaned = re.sub(r"\s+-\s+(?:remaster|radio|single|album|live|edit|version|mix|full\s+length|feat\.?).*$", "", cleaned)
+    cleaned = re.sub(r"[^a-z0-9????]+", " ", cleaned).strip()
+    return cleaned or re.sub(r"[^a-z0-9????]+", " ", s).strip()
 
 
 def get_media_item(conn: sqlite3.Connection, source: str, external_id: str) -> dict[str, Any] | None:
@@ -145,7 +155,7 @@ def insert_event(conn: sqlite3.Connection, media_item_id: int, ev: NormalizedEve
         else:
             new_prog = max(float(old_prog), float(ev.progress_percent))
         new_comp = max(old_comp, 1 if ev.is_completed else 0)
-        new_started = max(str(existing["started_at"]), ev.started_at)
+        new_started = ev.started_at if ev.raw_meta.get("bulk_import") else max(str(existing["started_at"]), ev.started_at)
 
         if (
             new_dur != old_dur
@@ -175,6 +185,38 @@ def insert_event(conn: sqlite3.Connection, media_item_id: int, ev: NormalizedEve
                 ),
             )
         return False
+
+    # Cross-Source Musik-Deduplizierung (Spotify vs. ListenBrainz innerhalb +-5 Min)
+    if ev.source in ("spotify", "listenbrainz"):
+        row_item = conn.execute(
+            "SELECT media_type, title FROM media_items WHERE id = ?",
+            (media_item_id,),
+        ).fetchone()
+        if row_item and row_item["media_type"] == "music":
+            other_src = "spotify" if ev.source == "listenbrainz" else "listenbrainz"
+            norm_title = _norm_music_title(str(row_item["title"] or ""))
+            if norm_title:
+                candidates = conn.execute(
+                    """
+                    SELECT e.id, m.title
+                    FROM consumption_events e
+                    JOIN media_items m ON m.id = e.media_item_id
+                    WHERE e.source = ?
+                      AND m.media_type = 'music'
+                      AND ABS(strftime('%s', e.started_at) - strftime('%s', ?)) <= 300
+                    """,
+                    (other_src, ev.started_at),
+                ).fetchall()
+                matched_ids = [
+                    int(c["id"])
+                    for c in candidates
+                    if _norm_music_title(str(c["title"] or "")) == norm_title
+                ]
+                if matched_ids:
+                    if ev.source == "listenbrainz":
+                        return False
+                    placeholders = ",".join("?" for _ in matched_ids)
+                    conn.execute(f"DELETE FROM consumption_events WHERE id IN ({placeholders})", tuple(matched_ids))
 
     cur = conn.execute(
         """
