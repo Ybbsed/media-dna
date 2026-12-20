@@ -26,7 +26,7 @@ export function DailyActivityChart({ data }: { data: DailyActivityPoint[] }) {
     const tip = makeTooltipBase(skin)
     const types = collectTypes(data)
     const dates = data.map((d) => d.date)
-    const radiusTop = (skin.id === 'telemetry' || skin.id === 'eink' || skin.id === 'amber') ? 1 : 4
+    const radiusTop = Boolean(skin.sharp) ? 1 : 4
 
     const base = {
       aria: { enabled: true },

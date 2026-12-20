@@ -7,6 +7,7 @@ import { useSkin } from '../lib/skins'
 import { mediaMeta } from '../lib/theme'
 import { ChatIcon, DiscoveryIcon, DnaIcon, OverviewIcon, RadarIcon, ReviewIcon, SettingsIcon, SyncIcon } from './icons'
 import { LiveNow } from './LiveNow'
+import { SkinAtmosphere } from './SkinAtmosphere'
 import { SkinPicker } from './SkinPicker'
 import { Spinner } from './Spinner'
 import { SyncDrawer } from './SyncDrawer'
@@ -54,14 +55,20 @@ interface LayoutProps {
 }
 
 function BrandMark() {
+  const { skin } = useSkin()
+  const showEmoji = skin.badge !== 'clean' && skin.id !== 'eink'
   return (
     <span
-      className="dna-brand-mark flex size-7 shrink-0 items-center justify-center rounded-sm border border-accent/40 bg-accent/15 text-accent transition-shadow"
+      className="dna-brand-mark flex size-8 shrink-0 items-center justify-center rounded-sm border border-accent/40 bg-accent/15 text-accent transition-shadow"
       aria-hidden
     >
-      <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-        <path d="M3 10h2.5l2-5 3 10 2.2-6 1.8 1H17" />
-      </svg>
+      {showEmoji ? (
+        <span className="text-[15px] leading-none">{skin.icon}</span>
+      ) : (
+        <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+          <path d="M3 10h2.5l2-5 3 10 2.2-6 1.8 1H17" />
+        </svg>
+      )}
     </span>
   )
 }
@@ -93,6 +100,7 @@ export function Layout(props: LayoutProps) {
 
   return (
     <div className="dna-stage flex h-full overflow-hidden">
+      <SkinAtmosphere />
       {/* Desktop Sidebar */}
       <aside className="dna-sidebar relative z-20 hidden w-60 shrink-0 flex-col md:flex">
         <div className="flex h-16 items-center justify-between gap-2 border-b border-hairline/70 px-5">

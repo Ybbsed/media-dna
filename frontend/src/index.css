@@ -3,14 +3,14 @@
 @import "tailwindcss";
 
 @theme {
-  --color-canvas: #090a0d;
-  --color-surface: #111318;
-  --color-raised: #191c24;
-  --color-hairline: #232733;
-  --color-ink: #f5f6fa;
-  --color-ink-2: #a5adbe;
-  --color-ink-3: #6b7285;
-  --color-accent: #d91a47;
+  --color-canvas: #070a18;
+  --color-surface: #10152e;
+  --color-raised: #192045;
+  --color-hairline: #2b3569;
+  --color-ink: #f5f6ff;
+  --color-ink-2: #b4bbe3;
+  --color-ink-3: #737db2;
+  --color-accent: #7c6cf6;
 
   --color-game: #1a9fff;
   --color-movie: #f59e0b;
@@ -23,100 +23,97 @@
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, "Cascadia Mono", Consolas, monospace;
 
-  --radius-sm: 6px;
-  --radius-md: 12px;
+  --radius-sm: 8px;
+  --radius-md: 14px;
 }
 
 :root {
-  --accent-soft: rgba(217, 26, 71, 0.16);
+  --accent-soft: rgba(124, 108, 246, 0.2);
   --live-color: var(--color-accent);
   --panel-bg: var(--color-surface);
   --panel-border: var(--color-hairline);
-  --panel-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 10px 30px -18px rgba(0, 0, 0, 0.72);
+  --panel-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 12px 32px -18px rgba(0, 0, 0, 0.78);
   --panel-blur: 0px;
   --panel-pad-x: 1.35rem;
   --panel-pad-y: 1.2rem;
   --kpi-pad-x: 1.25rem;
   --kpi-pad-y: 1.05rem;
-  --shell-header-bg: color-mix(in srgb, var(--color-canvas) 82%, transparent);
-  --shell-sidebar-bg: color-mix(in srgb, var(--color-surface) 92%, var(--color-canvas));
+  --shell-header-bg: color-mix(in srgb, var(--color-canvas) 80%, transparent);
+  --shell-sidebar-bg: color-mix(in srgb, var(--color-surface) 90%, var(--color-canvas));
 }
 
 /* ─── Skin-spezifische Materialitaet & Geometrie ─────────────────────────── */
 
-html[data-skin="obsidian"] {
-  --radius-sm: 6px;
-  --radius-md: 12px;
-  --panel-bg: linear-gradient(180deg, color-mix(in srgb, var(--color-raised) 36%, var(--color-surface)) 0%, var(--color-surface) 100%);
-  --panel-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 14px 32px -20px rgba(0, 0, 0, 0.85);
-}
-
-html[data-skin="aurora"] {
-  --radius-sm: 9px;
+html[data-skin="stargazer"] {
+  --radius-sm: 10px;
   --radius-md: 16px;
-  --panel-bg: color-mix(in srgb, var(--color-surface) 74%, transparent);
-  --panel-border: color-mix(in srgb, var(--color-hairline) 85%, rgba(255, 255, 255, 0.12));
+  --panel-bg: color-mix(in srgb, var(--color-surface) 78%, transparent);
+  --panel-border: color-mix(in srgb, var(--color-hairline) 85%, rgba(254, 243, 199, 0.18));
   --panel-blur: 14px;
-  --panel-shadow: 0 1px 0 rgba(255, 255, 255, 0.09) inset, 0 18px 40px -22px rgba(2, 6, 23, 0.88);
-  --shell-sidebar-bg: color-mix(in srgb, var(--color-surface) 76%, transparent);
+  --panel-shadow: 0 1px 0 rgba(254, 243, 199, 0.09) inset, 0 18px 40px -22px rgba(2, 4, 18, 0.92);
+  --shell-sidebar-bg: color-mix(in srgb, var(--color-surface) 80%, transparent);
 }
 
-html[data-skin="telemetry"] {
-  --radius-sm: 2px;
-  --radius-md: 4px;
-  --panel-bg: var(--color-surface);
-  --panel-shadow: none;
-  --shell-sidebar-bg: var(--color-surface);
+html[data-skin="terrarium"] {
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --panel-bg: color-mix(in srgb, var(--color-surface) 82%, transparent);
+  --panel-border: color-mix(in srgb, var(--color-hairline) 90%, rgba(167, 243, 208, 0.14));
+  --panel-blur: 12px;
+  --panel-shadow: 0 1px 0 rgba(209, 250, 229, 0.07) inset, 0 16px 34px -20px rgba(0, 8, 4, 0.88);
+  --shell-sidebar-bg: color-mix(in srgb, var(--color-surface) 84%, transparent);
 }
 
-html[data-skin="velvet"] {
-  --radius-sm: 7px;
-  --radius-md: 14px;
-  --panel-bg: linear-gradient(180deg, color-mix(in srgb, var(--color-raised) 40%, var(--color-surface)) 0%, var(--color-surface) 100%);
-  --panel-shadow: 0 1px 0 rgba(255, 240, 215, 0.05) inset, 0 12px 30px -18px rgba(0, 0, 0, 0.78);
-}
-
-html[data-skin="slate"] {
-  --radius-sm: 8px;
-  --radius-md: 14px;
-  --panel-bg: var(--color-surface);
-  --panel-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 10px 26px -18px rgba(2, 6, 23, 0.75);
-}
-
-html[data-skin="paper"] {
-  --radius-sm: 6px;
-  --radius-md: 12px;
-  --panel-bg: var(--color-surface);
-  --panel-shadow: 0 1px 2px rgba(24, 23, 21, 0.05), 0 8px 24px -18px rgba(24, 23, 21, 0.14);
-  --shell-header-bg: color-mix(in srgb, var(--color-canvas) 88%, transparent);
-  --shell-sidebar-bg: color-mix(in srgb, var(--color-surface) 94%, var(--color-canvas));
-}
-
-html[data-skin="eink"] {
-  --radius-sm: 2px;
-  --radius-md: 3px;
-  --panel-bg: var(--color-surface);
-  --panel-border: #c5c0b4;
-  --panel-shadow: none;
-  --panel-blur: 0px;
-  --shell-header-bg: var(--color-canvas);
-  --shell-sidebar-bg: var(--color-surface);
-}
-
-html[data-skin="tokyo"] {
-  --radius-sm: 8px;
-  --radius-md: 14px;
-  --panel-bg: linear-gradient(180deg, color-mix(in srgb, var(--color-raised) 45%, var(--color-surface)) 0%, color-mix(in srgb, var(--color-surface) 92%, transparent) 100%);
-  --panel-border: color-mix(in srgb, var(--color-hairline) 85%, rgba(225, 29, 116, 0.2));
+html[data-skin="sakura"] {
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --panel-bg: color-mix(in srgb, var(--color-surface) 86%, transparent);
+  --panel-border: #e7ceca;
   --panel-blur: 10px;
-  --panel-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 16px 34px -20px rgba(7, 4, 20, 0.9);
+  --panel-shadow: 0 2px 4px rgba(155, 62, 96, 0.05), 0 12px 28px -18px rgba(185, 55, 102, 0.22);
+  --shell-header-bg: color-mix(in srgb, var(--color-canvas) 82%, transparent);
+  --shell-sidebar-bg: color-mix(in srgb, var(--color-surface) 86%, transparent);
 }
 
-html[data-skin="moss"] {
-  --radius-sm: 8px;
-  --radius-md: 14px;
-  --panel-bg: linear-gradient(180deg, color-mix(in srgb, var(--color-raised) 35%, var(--color-surface)) 0%, var(--color-surface) 100%);
-  --panel-shadow: 0 1px 0 rgba(210, 255, 224, 0.05) inset, 0 14px 30px -20px rgba(0, 0, 0, 0.85);
+html[data-skin="aquarium"] {
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --panel-bg: color-mix(in srgb, var(--color-surface) 74%, transparent);
+  --panel-border: color-mix(in srgb, var(--color-hairline) 85%, rgba(103, 232, 249, 0.2));
+  --panel-blur: 14px;
+  --panel-shadow: 0 1px 0 rgba(165, 243, 252, 0.1) inset, 0 18px 40px -20px rgba(1, 10, 20, 0.92);
+  --shell-sidebar-bg: color-mix(in srgb, var(--color-surface) 78%, transparent);
+}
+
+html[data-skin="cozy_cafe"] {
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --panel-bg: color-mix(in srgb, var(--color-surface) 84%, transparent);
+  --panel-border: color-mix(in srgb, var(--color-hairline) 92%, rgba(253, 186, 116, 0.16));
+  --panel-blur: 10px;
+  --panel-shadow: 0 1px 0 rgba(254, 243, 199, 0.07) inset, 0 14px 32px -18px rgba(10, 5, 2, 0.88);
+  --shell-sidebar-bg: color-mix(in srgb, var(--color-surface) 86%, transparent);
+}
+
+html[data-skin="arcade"] {
+  --radius-sm: 3px;
+  --radius-md: 6px;
+  --panel-bg: color-mix(in srgb, var(--color-surface) 84%, transparent);
+  --panel-border: color-mix(in srgb, var(--color-hairline) 80%, rgba(240, 34, 135, 0.35));
+  --panel-blur: 10px;
+  --panel-shadow: 0 0 0 1px rgba(34, 211, 238, 0.08) inset, 0 12px 30px -16px rgba(15, 4, 34, 0.92);
+  --shell-sidebar-bg: color-mix(in srgb, var(--color-surface) 88%, transparent);
+}
+
+html[data-skin="notebook"] {
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --panel-bg: var(--color-surface);
+  --panel-border: #cfc2a9;
+  --panel-blur: 0px;
+  --panel-shadow: 3px 3px 0px rgba(45, 36, 26, 0.10);
+  --shell-header-bg: color-mix(in srgb, var(--color-canvas) 92%, transparent);
+  --shell-sidebar-bg: #faf5e8;
 }
 
 html[data-skin="amber"] {
@@ -133,23 +130,22 @@ html[data-skin="amber"] body {
   letter-spacing: -0.015em;
 }
 
-html[data-skin="stargazer"] {
-  --radius-sm: 10px;
-  --radius-md: 16px;
-  --panel-bg: color-mix(in srgb, var(--color-surface) 82%, transparent);
-  --panel-border: color-mix(in srgb, var(--color-hairline) 85%, rgba(251, 191, 36, 0.14));
-  --panel-blur: 12px;
-  --panel-shadow: 0 1px 0 rgba(255, 255, 255, 0.07) inset, 0 16px 38px -22px rgba(4, 6, 24, 0.9);
-  --shell-sidebar-bg: color-mix(in srgb, var(--color-surface) 84%, transparent);
+html[data-skin="obsidian"] {
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --panel-bg: linear-gradient(180deg, color-mix(in srgb, var(--color-raised) 36%, var(--color-surface)) 0%, var(--color-surface) 100%);
+  --panel-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 14px 32px -20px rgba(0, 0, 0, 0.85);
 }
 
-html[data-skin="sakura"] {
-  --radius-sm: 10px;
-  --radius-md: 16px;
-  --panel-bg: color-mix(in srgb, var(--color-surface) 92%, transparent);
-  --panel-shadow: 0 1px 2px rgba(102, 54, 70, 0.05), 0 10px 26px -18px rgba(180, 62, 102, 0.18);
-  --shell-header-bg: color-mix(in srgb, var(--color-canvas) 86%, transparent);
-  --shell-sidebar-bg: color-mix(in srgb, var(--color-surface) 92%, var(--color-canvas));
+html[data-skin="eink"] {
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --panel-bg: var(--color-surface);
+  --panel-border: #c5c0b4;
+  --panel-shadow: none;
+  --panel-blur: 0px;
+  --shell-header-bg: var(--color-canvas);
+  --shell-sidebar-bg: var(--color-surface);
 }
 
 /* Dichte-Option */
@@ -179,7 +175,7 @@ html[data-density="compact"] {
     font-family: var(--font-sans);
     font-feature-settings: "cv11", "ss03";
     -webkit-font-smoothing: antialiased;
-    transition: background-color 180ms ease, color 180ms ease;
+    transition: background-color 200ms ease, color 200ms ease;
   }
   :focus-visible {
     outline: 2px solid color-mix(in srgb, var(--color-accent) 75%, var(--color-ink));
@@ -199,110 +195,242 @@ html[data-mode="light"] .bg-accent {
   color: #ffffff;
 }
 
-/* ─── Canvas-Texturen & Reaktiver Ambient-Backdrop ───────────────────────── */
+/* ─── Canvas-Grundstimmungen ─────────────────────────────────────────────── */
 
 .dna-stage {
   position: relative;
   background-color: var(--color-canvas);
 }
 
-html[data-skin="telemetry"] .dna-stage {
-  background-image: radial-gradient(color-mix(in srgb, var(--color-ink-3) 22%, transparent) 1px, transparent 1px);
-  background-size: 20px 20px;
+html[data-skin="stargazer"] .dna-stage {
+  background: radial-gradient(70% 50% at 78% 8%, rgba(124, 108, 246, 0.20), transparent 68%),
+    radial-gradient(50% 42% at 18% 88%, rgba(56, 189, 248, 0.10), transparent 72%),
+    linear-gradient(180deg, #050814 0%, #090D22 55%, #0D1029 100%);
+}
+
+html[data-skin="terrarium"] .dna-stage {
+  background: radial-gradient(60% 44% at 50% -6%, rgba(52, 211, 153, 0.16), transparent 70%),
+    radial-gradient(48% 36% at 85% 92%, rgba(250, 204, 21, 0.08), transparent 72%),
+    linear-gradient(180deg, #060D09 0%, #0A140E 100%);
+}
+
+html[data-skin="sakura"] .dna-stage {
+  background: radial-gradient(56% 42% at 82% 4%, rgba(244, 114, 182, 0.18), transparent 70%),
+    radial-gradient(48% 38% at 14% 92%, rgba(110, 190, 140, 0.13), transparent 72%),
+    #fbf3f1;
+}
+
+html[data-skin="aquarium"] .dna-stage {
+  background: radial-gradient(65% 45% at 55% -8%, rgba(56, 189, 248, 0.24), transparent 70%),
+    radial-gradient(50% 42% at 18% 85%, rgba(167, 139, 250, 0.12), transparent 72%),
+    linear-gradient(180deg, #041522 0%, #041019 58%, #020A12 100%);
+}
+
+html[data-skin="cozy_cafe"] .dna-stage {
+  background: radial-gradient(60% 40% at 72% 0%, rgba(245, 158, 11, 0.14), transparent 70%),
+    radial-gradient(50% 40% at 15% 90%, rgba(180, 83, 9, 0.10), transparent 75%),
+    linear-gradient(180deg, #17110D 0%, #110C09 100%);
+}
+
+html[data-skin="arcade"] .dna-stage {
+  background: radial-gradient(60% 44% at 62% 10%, rgba(240, 34, 135, 0.18), transparent 68%),
+    radial-gradient(50% 40% at 20% 80%, rgba(34, 211, 238, 0.12), transparent 72%),
+    linear-gradient(180deg, #0E061B 0%, #150A26 60%, #1B0B30 100%);
+}
+
+html[data-skin="notebook"] .dna-stage {
+  background-color: #f6f1e4;
+  background-image: radial-gradient(rgba(82, 68, 52, 0.18) 1px, transparent 1px);
+  background-size: 22px 22px;
 }
 
 html[data-skin="amber"] .dna-stage {
-  background-image: repeating-linear-gradient(
-    0deg,
-    rgba(245, 158, 11, 0.035) 0px,
-    rgba(245, 158, 11, 0.035) 1px,
-    transparent 1px,
-    transparent 3px
-  );
-}
-
-html[data-skin="stargazer"] .dna-stage {
   background-image:
-    radial-gradient(1px 1px at 14% 22%, rgba(255, 245, 205, 0.55), transparent),
-    radial-gradient(1.5px 1.5px at 38% 12%, rgba(255, 255, 255, 0.45), transparent),
-    radial-gradient(1px 1px at 67% 28%, rgba(251, 191, 36, 0.55), transparent),
-    radial-gradient(1px 1px at 84% 16%, rgba(255, 255, 255, 0.4), transparent),
-    radial-gradient(1.5px 1.5px at 26% 64%, rgba(196, 181, 253, 0.45), transparent),
-    radial-gradient(1px 1px at 78% 72%, rgba(255, 245, 205, 0.45), transparent),
-    radial-gradient(1px 1px at 52% 84%, rgba(255, 255, 255, 0.35), transparent);
-  background-size: 360px 360px;
+    radial-gradient(circle at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.52) 100%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(245, 158, 11, 0.04) 0px,
+      rgba(245, 158, 11, 0.04) 1px,
+      transparent 1px,
+      transparent 3px
+    );
 }
 
-html[data-skin="obsidian"][data-ambient="dynamic"] .dna-stage::before,
-html[data-skin="velvet"][data-ambient="dynamic"] .dna-stage::before,
-html[data-skin="slate"][data-ambient="dynamic"] .dna-stage::before,
-html[data-skin="moss"][data-ambient="dynamic"] .dna-stage::before {
+html[data-skin="obsidian"][data-ambient="dynamic"] .dna-stage::before {
   content: "";
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 0;
-  background:
-    radial-gradient(60% 38% at 62% -6%, color-mix(in srgb, var(--live-color) 16%, transparent), transparent 72%),
-    radial-gradient(40% 30% at 15% 0%, color-mix(in srgb, var(--color-accent) 10%, transparent), transparent 75%);
+  background: radial-gradient(60% 38% at 62% -6%, color-mix(in srgb, var(--live-color) 16%, transparent), transparent 72%);
   transition: background 500ms ease;
 }
 
-html[data-skin="aurora"][data-ambient="dynamic"] .dna-stage::before {
-  content: "";
+/* ─── SkinAtmosphere Layer & Animationen ─────────────────────────────────── */
+
+.skin-atmo {
   position: fixed;
   inset: 0;
   pointer-events: none;
+  overflow: hidden;
   z-index: 0;
-  background:
-    radial-gradient(55% 42% at 72% -4%, color-mix(in srgb, var(--live-color) 28%, transparent), transparent 70%),
-    radial-gradient(48% 36% at 18% 12%, color-mix(in srgb, var(--color-accent) 22%, transparent), transparent 72%),
-    radial-gradient(42% 38% at 88% 82%, rgba(56, 189, 248, 0.08), transparent 75%);
-  transition: background 500ms ease;
 }
 
-html[data-skin="tokyo"][data-ambient="dynamic"] .dna-stage::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background:
-    radial-gradient(52% 38% at 78% -4%, color-mix(in srgb, var(--live-color) 24%, transparent), transparent 72%),
-    radial-gradient(46% 36% at 12% 8%, rgba(225, 29, 116, 0.16), transparent 72%),
-    radial-gradient(44% 34% at 86% 90%, rgba(34, 211, 238, 0.11), transparent 75%);
+.atmo-calm *,
+.atmo-calm *::before,
+.atmo-calm *::after {
+  animation-play-state: paused !important;
 }
 
-html[data-skin="stargazer"][data-ambient="dynamic"] .dna-stage::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background:
-    radial-gradient(50% 36% at 75% -6%, rgba(251, 191, 36, 0.13), transparent 70%),
-    radial-gradient(48% 36% at 20% 8%, color-mix(in srgb, var(--live-color) 22%, transparent), transparent 74%),
-    radial-gradient(40% 34% at 60% 95%, rgba(109, 93, 246, 0.14), transparent 75%);
+@keyframes star-twinkle {
+  0%, 100% { opacity: 0.25; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.25); }
 }
 
-html[data-skin="paper"][data-ambient="dynamic"] .dna-stage::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background: radial-gradient(65% 32% at 60% -8%, color-mix(in srgb, var(--live-color) 9%, transparent), transparent 72%);
+.atmo-star {
+  position: absolute;
+  border-radius: 99px;
+  box-shadow: 0 0 8px rgba(254, 243, 199, 0.65);
+  animation: star-twinkle 3.5s ease-in-out infinite;
 }
 
-html[data-skin="sakura"][data-ambient="dynamic"] .dna-stage::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background:
-    radial-gradient(52% 34% at 76% -6%, rgba(214, 61, 108, 0.12), transparent 72%),
-    radial-gradient(44% 32% at 14% 92%, rgba(74, 165, 118, 0.10), transparent 74%);
+@keyframes sparkle-pulse {
+  0%, 100% { opacity: 0.2; transform: scale(0.65) rotate(0deg); }
+  50% { opacity: 0.92; transform: scale(1.12) rotate(18deg); }
+}
+
+.atmo-sparkle {
+  position: absolute;
+  filter: drop-shadow(0 0 6px rgba(254, 243, 199, 0.75));
+  animation: sparkle-pulse 4.8s ease-in-out infinite;
+}
+
+@keyframes shooting-star {
+  0% { transform: translate3d(0, 0, 0) rotate(-32deg) scaleX(0.3); opacity: 0; }
+  4% { opacity: 0.95; }
+  14% { transform: translate3d(-340px, 210px, 0) rotate(-32deg) scaleX(1.1); opacity: 0; }
+  100% { transform: translate3d(-340px, 210px, 0) rotate(-32deg) scaleX(1.1); opacity: 0; }
+}
+
+.atmo-shooting-star {
+  position: absolute;
+  width: 110px;
+  height: 2px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, rgba(255, 251, 235, 0.98) 0%, rgba(196, 181, 253, 0.45) 45%, transparent 100%);
+  box-shadow: 0 0 10px rgba(254, 243, 199, 0.8);
+  opacity: 0;
+  animation: shooting-star 10s linear infinite;
+}
+
+@keyframes firefly-float {
+  0% { transform: translate3d(0, 0, 0) scale(0.75); opacity: 0.15; }
+  30% { transform: translate3d(18px, -38px, 0) scale(1.25); opacity: 0.95; }
+  65% { transform: translate3d(-14px, -78px, 0) scale(0.9); opacity: 0.55; }
+  100% { transform: translate3d(10px, -118px, 0) scale(0.65); opacity: 0.1; }
+}
+
+.atmo-firefly {
+  position: absolute;
+  border-radius: 99px;
+  background: #fde047;
+  box-shadow: 0 0 10px 3px rgba(250, 204, 21, 0.55), 0 0 22px 5px rgba(74, 222, 128, 0.25);
+  animation: firefly-float 11s ease-in-out infinite;
+}
+
+@keyframes petal-fall {
+  0% { transform: translate3d(0, -10vh, 0) rotate(0deg); opacity: 0; }
+  10% { opacity: 0.78; }
+  88% { opacity: 0.65; }
+  100% { transform: translate3d(-140px, 108vh, 0) rotate(260deg); opacity: 0; }
+}
+
+.atmo-petal {
+  position: absolute;
+  top: -24px;
+  animation: petal-fall 16s linear infinite;
+}
+
+.atmo-sunbeam {
+  position: absolute;
+  top: -12%;
+  width: 150px;
+  height: 75vh;
+  background: linear-gradient(180deg, rgba(103, 232, 249, 0.13) 0%, rgba(103, 232, 249, 0.03) 60%, transparent 100%);
+  filter: blur(18px);
+}
+
+@keyframes jelly-bob {
+  0%, 100% { transform: translateY(0px) rotate(-2deg); }
+  50% { transform: translateY(-18px) rotate(2deg); }
+}
+
+.atmo-jelly {
+  filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.35));
+  animation: jelly-bob 7s ease-in-out infinite;
+}
+
+@keyframes bubble-rise {
+  0% { transform: translate3d(0, 105vh, 0); opacity: 0; }
+  15% { opacity: 0.5; }
+  85% { opacity: 0.35; }
+  100% { transform: translate3d(18px, -10vh, 0); opacity: 0; }
+}
+
+.atmo-bubble {
+  position: absolute;
+  top: 0;
+  border-radius: 99px;
+  border: 1px solid rgba(165, 243, 252, 0.45);
+  background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.42), rgba(56, 189, 248, 0.06));
+  animation: bubble-rise 12s linear infinite;
+}
+
+.atmo-bokeh {
+  position: absolute;
+  border-radius: 99px;
+  filter: blur(8px);
+}
+
+@keyframes rain-slide {
+  0% { transform: translate3d(20px, -12vh, 0) rotate(11deg); opacity: 0; }
+  15% { opacity: 0.32; }
+  85% { opacity: 0.24; }
+  100% { transform: translate3d(-65px, 112vh, 0) rotate(11deg); opacity: 0; }
+}
+
+.atmo-rain {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  background: linear-gradient(180deg, transparent, rgba(253, 230, 138, 0.55));
+  animation: rain-slide 2.1s linear infinite;
+}
+
+.atmo-synth-sun {
+  position: absolute;
+  right: 9%;
+  bottom: 14%;
+  width: 170px;
+  height: 170px;
+  border-radius: 999px;
+  opacity: 0.24;
+  background: linear-gradient(180deg, #fde047 0%, #fb7185 52%, #c026d3 100%);
+  -webkit-mask-image: repeating-linear-gradient(180deg, #000 0px, #000 9px, transparent 9px, transparent 13px);
+  mask-image: repeating-linear-gradient(180deg, #000 0px, #000 9px, transparent 9px, transparent 13px);
+}
+
+.atmo-synth-grid {
+  position: absolute;
+  inset: auto -20% -2% -20%;
+  height: 30vh;
+  opacity: 0.22;
+  transform: perspective(360px) rotateX(62deg);
+  transform-origin: bottom center;
+  background-image:
+    linear-gradient(to right, rgba(34, 211, 238, 0.45) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(240, 34, 135, 0.45) 1px, transparent 1px);
+  background-size: 46px 46px;
 }
 
 /* ─── Komponenten-Primitives ─────────────────────────────────────────────── */
@@ -333,6 +461,10 @@ html[data-skin="sakura"][data-ambient="dynamic"] .dna-stage::before {
   border-bottom: 1px solid color-mix(in srgb, var(--color-hairline) 55%, transparent);
 }
 
+html[data-skin="notebook"] .dna-panel-header {
+  border-bottom-style: dashed;
+}
+
 .dna-panel-body {
   padding: var(--panel-pad-y) var(--panel-pad-x);
 }
@@ -350,11 +482,11 @@ html[data-skin="sakura"][data-ambient="dynamic"] .dna-stage::before {
 }
 
 .dna-kpi:hover {
-  border-color: color-mix(in srgb, var(--color-ink-3) 50%, var(--panel-border));
+  border-color: color-mix(in srgb, var(--color-accent) 45%, var(--panel-border));
 }
 
 .dna-kpi-primary {
-  border-color: color-mix(in srgb, var(--color-accent) 42%, var(--panel-border));
+  border-color: color-mix(in srgb, var(--color-accent) 48%, var(--panel-border));
 }
 
 .dna-kpi-primary::before {
@@ -362,19 +494,19 @@ html[data-skin="sakura"][data-ambient="dynamic"] .dna-stage::before {
   position: absolute;
   inset: 0 0 auto 0;
   height: 2px;
-  background: linear-gradient(90deg, var(--color-accent), color-mix(in srgb, var(--color-accent) 30%, transparent));
+  background: linear-gradient(90deg, var(--color-accent), color-mix(in srgb, var(--color-accent) 25%, transparent));
 }
 
 /* Whimsical Brand Pulse Hover */
 @keyframes brand-pulse {
   0%, 100% { transform: scale(1); }
-  45% { transform: scale(1.09) rotate(-2deg); }
-  75% { transform: scale(0.98) rotate(1deg); }
+  45% { transform: scale(1.1) rotate(-4deg); }
+  75% { transform: scale(0.98) rotate(2deg); }
 }
 
 .dna-brand-link:hover .dna-brand-mark {
   animation: brand-pulse 520ms ease-in-out;
-  box-shadow: 0 0 14px color-mix(in srgb, var(--color-accent) 45%, transparent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--color-accent) 48%, transparent);
 }
 
 /* Live-Equalizer Animation */

@@ -42,16 +42,7 @@ export function SkinPicker({ align = 'right' }: { align?: 'left' | 'right' }) {
         title={t('skin.title')}
         className="inline-flex items-center gap-2 rounded-sm border border-hairline bg-surface/80 px-2.5 py-1.5 text-xs text-ink-2 transition-colors hover:border-ink-3/60 hover:bg-raised hover:text-ink"
       >
-        <span className="flex items-center -space-x-1" aria-hidden>
-          <span
-            className="size-2.5 rounded-full border border-canvas"
-            style={{ backgroundColor: skin.tokens.canvas }}
-          />
-          <span
-            className="size-2.5 rounded-full border border-canvas"
-            style={{ backgroundColor: skin.tokens.accent }}
-          />
-        </span>
+        <span className="text-sm leading-none" aria-hidden>{skin.icon}</span>
         <span className="hidden sm:inline">{t('skin.button')}</span>
       </button>
 
@@ -59,7 +50,7 @@ export function SkinPicker({ align = 'right' }: { align?: 'left' | 'right' }) {
         <div
           role="dialog"
           aria-label={t('skin.title')}
-          className={`pop-in absolute top-11 z-50 w-[440px] max-w-[calc(100vw-2rem)] rounded-md border border-hairline bg-surface p-4 shadow-2xl ${
+          className={`pop-in absolute top-11 z-50 w-[460px] max-w-[calc(100vw-2rem)] rounded-md border border-hairline bg-surface p-4 shadow-2xl ${
             align === 'right' ? 'right-0' : 'left-0'
           }`}
         >
@@ -78,7 +69,7 @@ export function SkinPicker({ align = 'right' }: { align?: 'left' | 'right' }) {
             </button>
           </div>
 
-          <div className="grid max-h-[340px] grid-cols-1 gap-1.5 overflow-y-auto pr-0.5 sm:grid-cols-2">
+          <div className="grid max-h-[360px] grid-cols-1 gap-2 overflow-y-auto pr-0.5 sm:grid-cols-2">
             {SKINS.map((item) => {
               const selected = item.id === skinId
               const badgeLabel =
@@ -88,21 +79,28 @@ export function SkinPicker({ align = 'right' }: { align?: 'left' | 'right' }) {
                     ? t('skin.whimsyTag')
                     : item.badge === 'retro'
                       ? t('skin.retroTag')
-                      : null
+                      : item.badge === 'cozy'
+                        ? t('skin.cozyTag')
+                        : item.badge === 'clean'
+                          ? t('skin.cleanTag')
+                          : null
 
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => setSkin(item.id)}
-                  className={`flex flex-col justify-between gap-2 rounded-sm border px-2.5 py-2 text-left transition-all ${
+                  className={`flex flex-col justify-between gap-2 rounded-sm border px-3 py-2.5 text-left transition-all ${
                     selected
                       ? 'border-accent bg-raised text-ink'
-                      : 'border-hairline/70 bg-canvas/50 text-ink-2 hover:border-ink-3/50 hover:bg-raised/60 hover:text-ink'
+                      : 'border-hairline/70 bg-canvas/55 text-ink-2 hover:border-ink-3/50 hover:bg-raised/65 hover:text-ink'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-1.5">
-                    <span className="truncate text-xs font-medium text-ink">{item.name}</span>
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span className="text-sm leading-none" aria-hidden>{item.icon}</span>
+                      <span className="truncate text-xs font-medium text-ink">{item.name}</span>
+                    </span>
                     {badgeLabel && (
                       <span className="shrink-0 rounded-[3px] border border-hairline bg-surface px-1 py-0.2 text-[9px] uppercase tracking-wider text-ink-3">
                         {badgeLabel}
