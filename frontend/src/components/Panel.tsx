@@ -9,12 +9,12 @@ interface PanelProps {
 
 export function Panel({ title, note, className = '', children }: PanelProps) {
   return (
-    <section className={`rounded-md border border-hairline bg-surface ${className}`}>
-      <header className="flex items-baseline justify-between gap-4 px-5 pt-4">
-        <h2 className="text-sm font-medium text-ink">{title}</h2>
+    <section className={`dna-panel ${className}`}>
+      <header className="dna-panel-header flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-[13px] font-semibold tracking-tight text-ink">{title}</h2>
         {note ? <span className="num text-xs text-ink-3">{note}</span> : null}
       </header>
-      <div className="p-5 pt-4">{children}</div>
+      <div className="dna-panel-body">{children}</div>
     </section>
   )
 }

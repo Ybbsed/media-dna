@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import type { HeatmapCell, MediaType } from '../../types/api'
 import { formatHoursAsDuration, formatInt } from '../../lib/format'
 import { useI18n } from '../../lib/i18n'
-import { COLORS, mediaMeta } from '../../lib/theme'
+import { useSkin } from '../../lib/skins'
+import { mediaMeta } from '../../lib/theme'
 
 type HeatmapMode = 'media' | 'intensity'
 
@@ -28,6 +29,7 @@ function hexToRgba(hex: string, alpha: number): string {
 
 export function ActivityHeatmap({ cells }: { cells: HeatmapCell[] }) {
   const { lang, t, mediaLabel } = useI18n()
+  const { skin } = useSkin()
   const [mode, setMode] = useState<HeatmapMode>('media')
   const [hovered, setHovered] = useState<{ weekday: number; hour: number } | null>(null)
 
@@ -49,6 +51,7 @@ export function ActivityHeatmap({ cells }: { cells: HeatmapCell[] }) {
   }
 
   const hoveredCell = hovered ? cellMap.get(`${hovered.weekday}-${hovered.hour}`) : null
+  const cellRadius = skin.id === 'telemetry' ? 'rounded-[1px]' : 'rounded-[4px]'
 
   return (
     <div className="space-y-3">
@@ -89,12 +92,12 @@ export function ActivityHeatmap({ cells }: { cells: HeatmapCell[] }) {
           )}
         </div>
 
-        <div className="flex rounded-sm border border-hairline p-0.5">
+        <div className="flex rounded-sm border border-hairline bg-canvas/60 p-0.5">
           <button
             type="button"
             onClick={() => setMode('media')}
-            className={`rounded-[2px] px-2 py-0.5 text-[11px] ${
-              mode === 'media' ? 'bg-raised text-ink' : 'text-ink-3 hover:text-ink'
+            className={`rounded-[4px] px-2 py-0.5 text-[11px] transition-colors ${
+              mode === 'media' ? 'bg-raised font-medium text-ink' : 'text-ink-3 hover:text-ink'
             }`}
           >
             {t('heatmap.modeMedia')}
@@ -102,8 +105,8 @@ export function ActivityHeatmap({ cells }: { cells: HeatmapCell[] }) {
           <button
             type="button"
             onClick={() => setMode('intensity')}
-            className={`rounded-[2px] px-2 py-0.5 text-[11px] ${
-              mode === 'intensity' ? 'bg-raised text-ink' : 'text-ink-3 hover:text-ink'
+            className={`rounded-[4px] px-2 py-0.5 text-[11px] transition-colors ${
+              mode === 'intensity' ? 'bg-raised font-medium text-ink' : 'text-ink-3 hover:text-ink'
             }`}
           >
             {t('heatmap.modeIntensity')}
@@ -113,7 +116,6 @@ export function ActivityHeatmap({ cells }: { cells: HeatmapCell[] }) {
 
       <div className="overflow-x-auto pb-1">
         <div className="min-w-[560px] space-y-1">
-          {/* Stunden-Header */}
           <div className="grid grid-cols-[34px_repeat(24,minmax(0,1fr))] gap-1 text-[10px] text-ink-3">
             <span />
             {HOURS.map((hr) => (
@@ -123,7 +125,6 @@ export function ActivityHeatmap({ cells }: { cells: HeatmapCell[] }) {
             ))}
           </div>
 
-          {/* 7 Wochentags-Zeilen */}
           {DAYS_SHORT[lang].map((dayLabel, wd) => (
             <div key={dayLabel} className="grid grid-cols-[34px_repeat(24,minmax(0,1fr))] items-center gap-1">
               <span className="text-[11px] text-ink-3">{dayLabel}</span>
@@ -131,12 +132,12 @@ export function ActivityHeatmap({ cells }: { cells: HeatmapCell[] }) {
                 const c = cellMap.get(`${wd}-${hr}`)
                 const weight = c ? (c.hours > 0 ? c.hours : c.events * 0.05) : 0
                 const norm = weight > 0 ? Math.min(1, Math.pow(weight / maxWeight, 0.6)) : 0
-                const alpha = norm > 0 ? 0.22 + norm * 0.78 : 0
+                const alpha = norm > 0 ? 0.24 + norm * 0.76 : 0
                 const baseHex =
                   mode === 'media' && c?.top_media_type
                     ? mediaMeta(c.top_media_type).color
-                    : COLORS.accent
-                const bg = c ? hexToRgba(baseHex, alpha) : '#18181B'
+                    : skin.tokens.accent
+                const bg = c ? hexToRgba(baseHex, alpha) : skin.tokens.emptyCell
                 const isHover = hovered?.weekday === wd && hovered?.hour === hr
 
                 return (
@@ -147,7 +148,7 @@ export function ActivityHeatmap({ cells }: { cells: HeatmapCell[] }) {
                     onFocus={() => setHovered({ weekday: wd, hour: hr })}
                     onMouseLeave={() => setHovered(null)}
                     aria-label={`${DAYS_FULL[lang][wd]} ${String(hr).padStart(2, '0')}:00`}
-                    className={`h-5 w-full rounded-[3px] border transition-transform ${
+                    className={`h-5 w-full ${cellRadius} border transition-transform ${
                       isHover ? 'scale-110 border-ink/70' : 'border-hairline/40'
                     }`}
                     style={{ backgroundColor: bg }}
@@ -159,13 +160,12 @@ export function ActivityHeatmap({ cells }: { cells: HeatmapCell[] }) {
         </div>
       </div>
 
-      {/* Legende */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline/70 pt-2.5 text-[11px] text-ink-3">
         {mode === 'media' ? (
           <div className="flex flex-wrap items-center gap-3">
             {activeTypes.map((mt) => (
               <span key={mt} className="inline-flex items-center gap-1.5">
-                <span className="size-2 rounded-[2px]" style={{ backgroundColor: mediaMeta(mt).color }} />
+                <span className="size-2 rounded-full" style={{ backgroundColor: mediaMeta(mt).color }} />
                 <span>{mediaLabel(mt)}</span>
               </span>
             ))}
@@ -173,11 +173,11 @@ export function ActivityHeatmap({ cells }: { cells: HeatmapCell[] }) {
         ) : (
           <div className="flex items-center gap-1.5">
             <span>{t('heatmap.less')}</span>
-            {[0.18, 0.38, 0.58, 0.78, 1].map((a) => (
+            {[0.2, 0.4, 0.6, 0.8, 1].map((a) => (
               <span
                 key={a}
-                className="size-3 rounded-[2px] border border-hairline/40"
-                style={{ backgroundColor: hexToRgba(COLORS.accent, a) }}
+                className={`size-3 ${cellRadius} border border-hairline/40`}
+                style={{ backgroundColor: hexToRgba(skin.tokens.accent, a) }}
               />
             ))}
             <span>{t('heatmap.more')}</span>

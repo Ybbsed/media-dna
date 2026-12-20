@@ -2,36 +2,109 @@
 @import "@fontsource-variable/jetbrains-mono";
 @import "tailwindcss";
 
-/* Palette & Typografie aus docs/ARCHITECTURE.md §4 */
 @theme {
-  --color-canvas: #111113;
-  --color-surface: #1a1a1d;
-  --color-raised: #232328;
-  --color-hairline: #2c2c33;
-  --color-ink: #f3f3f5;
-  --color-ink-2: #a1a1aa;
-  --color-ink-3: #71717a;
-  --color-accent: #a4133c;
+  --color-canvas: #090a0d;
+  --color-surface: #111318;
+  --color-raised: #191c24;
+  --color-hairline: #232733;
+  --color-ink: #f5f6fa;
+  --color-ink-2: #a5adbe;
+  --color-ink-3: #6b7285;
+  --color-accent: #d91a47;
 
-  --color-game: #a4133c;
-  --color-movie: #3b82f6;
-  --color-series: #8db4f8;
-  --color-music: #10b981;
-  --color-youtube: #f59e0b;
-  --color-livetv: #8b5cf6;
+  --color-game: #1a9fff;
+  --color-movie: #f59e0b;
+  --color-series: #f97316;
+  --color-music: #1db954;
+  --color-youtube: #ff0033;
+  --color-twitch: #9146ff;
+  --color-livetv: #14b8a6;
 
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, "Cascadia Mono", Consolas, monospace;
 
-  --radius-sm: 3px;
-  --radius-md: 6px;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+}
+
+:root {
+  --accent-soft: rgba(217, 26, 71, 0.16);
+  --live-color: var(--color-accent);
+  --panel-bg: var(--color-surface);
+  --panel-border: var(--color-hairline);
+  --panel-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 10px 30px -18px rgba(0, 0, 0, 0.72);
+  --panel-blur: 0px;
+  --panel-pad-x: 1.35rem;
+  --panel-pad-y: 1.2rem;
+  --kpi-pad-x: 1.25rem;
+  --kpi-pad-y: 1.05rem;
+  --shell-header-bg: color-mix(in srgb, var(--color-canvas) 82%, transparent);
+  --shell-sidebar-bg: color-mix(in srgb, var(--color-surface) 92%, var(--color-canvas));
+}
+
+/* ─── Skin-spezifische Materialitaet & Geometrie ─────────────────────────── */
+
+html[data-skin="obsidian"] {
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --panel-bg: linear-gradient(180deg, color-mix(in srgb, var(--color-raised) 36%, var(--color-surface)) 0%, var(--color-surface) 100%);
+  --panel-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 14px 32px -20px rgba(0, 0, 0, 0.85);
+}
+
+html[data-skin="aurora"] {
+  --radius-sm: 9px;
+  --radius-md: 16px;
+  --panel-bg: color-mix(in srgb, var(--color-surface) 74%, transparent);
+  --panel-border: color-mix(in srgb, var(--color-hairline) 85%, rgba(255, 255, 255, 0.12));
+  --panel-blur: 14px;
+  --panel-shadow: 0 1px 0 rgba(255, 255, 255, 0.09) inset, 0 18px 40px -22px rgba(2, 6, 23, 0.88);
+  --shell-sidebar-bg: color-mix(in srgb, var(--color-surface) 76%, transparent);
+}
+
+html[data-skin="telemetry"] {
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --panel-bg: var(--color-surface);
+  --panel-shadow: none;
+  --shell-sidebar-bg: var(--color-surface);
+}
+
+html[data-skin="velvet"] {
+  --radius-sm: 7px;
+  --radius-md: 14px;
+  --panel-bg: linear-gradient(180deg, color-mix(in srgb, var(--color-raised) 40%, var(--color-surface)) 0%, var(--color-surface) 100%);
+  --panel-shadow: 0 1px 0 rgba(255, 240, 215, 0.05) inset, 0 12px 30px -18px rgba(0, 0, 0, 0.78);
+}
+
+html[data-skin="slate"] {
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --panel-bg: var(--color-surface);
+  --panel-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 10px 26px -18px rgba(2, 6, 23, 0.75);
+}
+
+html[data-skin="paper"] {
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --panel-bg: var(--color-surface);
+  --panel-shadow: 0 1px 2px rgba(24, 23, 21, 0.05), 0 8px 24px -18px rgba(24, 23, 21, 0.14);
+  --shell-header-bg: color-mix(in srgb, var(--color-canvas) 88%, transparent);
+  --shell-sidebar-bg: color-mix(in srgb, var(--color-surface) 94%, var(--color-canvas));
+}
+
+/* Dichte-Option */
+html[data-density="compact"] {
+  --panel-pad-x: 1rem;
+  --panel-pad-y: 0.85rem;
+  --kpi-pad-x: 0.95rem;
+  --kpi-pad-y: 0.75rem;
 }
 
 /* Zahlen, Zeiten, Prozent: Monospace + tabular-nums */
 @utility num {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
 }
 
 @layer base {
@@ -40,28 +113,157 @@
   #root {
     height: 100%;
   }
-  html {
-    color-scheme: dark;
-  }
   body {
-    background: var(--color-canvas);
+    background-color: var(--color-canvas);
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-feature-settings: "cv11", "ss03";
     -webkit-font-smoothing: antialiased;
+    transition: background-color 180ms ease, color 180ms ease;
   }
   :focus-visible {
-    outline: 2px solid var(--color-ink-2);
+    outline: 2px solid color-mix(in srgb, var(--color-accent) 75%, var(--color-ink));
     outline-offset: 2px;
   }
   ::selection {
-    background: color-mix(in srgb, var(--color-accent) 55%, transparent);
+    background: color-mix(in srgb, var(--color-accent) 45%, transparent);
   }
   * {
     scrollbar-width: thin;
     scrollbar-color: var(--color-hairline) transparent;
   }
 }
+
+/* Light-Mode Guard: primaere bg-accent-Buttons behalten immer weisse Schrift */
+html[data-mode="light"] .bg-accent {
+  color: #ffffff;
+}
+
+/* ─── Canvas-Texturen & Reaktiver Ambient-Backdrop ───────────────────────── */
+
+.dna-stage {
+  position: relative;
+  background-color: var(--color-canvas);
+}
+
+html[data-skin="telemetry"] .dna-stage {
+  background-image: radial-gradient(color-mix(in srgb, var(--color-ink-3) 22%, transparent) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+html[data-skin="obsidian"][data-ambient="dynamic"] .dna-stage::before,
+html[data-skin="velvet"][data-ambient="dynamic"] .dna-stage::before,
+html[data-skin="slate"][data-ambient="dynamic"] .dna-stage::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(60% 38% at 62% -6%, color-mix(in srgb, var(--live-color) 16%, transparent), transparent 72%),
+    radial-gradient(40% 30% at 15% 0%, color-mix(in srgb, var(--color-accent) 10%, transparent), transparent 75%);
+  transition: background 500ms ease;
+}
+
+html[data-skin="aurora"][data-ambient="dynamic"] .dna-stage::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(55% 42% at 72% -4%, color-mix(in srgb, var(--live-color) 28%, transparent), transparent 70%),
+    radial-gradient(48% 36% at 18% 12%, color-mix(in srgb, var(--color-accent) 22%, transparent), transparent 72%),
+    radial-gradient(42% 38% at 88% 82%, rgba(56, 189, 248, 0.08), transparent 75%);
+  transition: background 500ms ease;
+}
+
+html[data-skin="paper"][data-ambient="dynamic"] .dna-stage::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(65% 32% at 60% -8%, color-mix(in srgb, var(--live-color) 9%, transparent), transparent 72%);
+}
+
+/* ─── Komponenten-Primitives ─────────────────────────────────────────────── */
+
+.dna-sidebar {
+  background: var(--shell-sidebar-bg);
+  backdrop-filter: blur(var(--panel-blur));
+  border-right: 1px solid var(--panel-border);
+}
+
+.dna-header {
+  background: var(--shell-header-bg);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.dna-panel {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--panel-shadow);
+  backdrop-filter: blur(var(--panel-blur));
+  transition: border-color 160ms ease, box-shadow 160ms ease, background 180ms ease;
+}
+
+.dna-panel-header {
+  padding: var(--panel-pad-y) var(--panel-pad-x) 0.75rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-hairline) 55%, transparent);
+}
+
+.dna-panel-body {
+  padding: var(--panel-pad-y) var(--panel-pad-x);
+}
+
+.dna-kpi {
+  position: relative;
+  overflow: hidden;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--panel-shadow);
+  backdrop-filter: blur(var(--panel-blur));
+  padding: var(--kpi-pad-y) var(--kpi-pad-x);
+  transition: transform 150ms ease, border-color 150ms ease;
+}
+
+.dna-kpi:hover {
+  border-color: color-mix(in srgb, var(--color-ink-3) 50%, var(--panel-border));
+}
+
+.dna-kpi-primary {
+  border-color: color-mix(in srgb, var(--color-accent) 42%, var(--panel-border));
+}
+
+.dna-kpi-primary::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--color-accent), color-mix(in srgb, var(--color-accent) 30%, transparent));
+}
+
+/* Live-Equalizer Animation */
+@keyframes eq-bounce {
+  0%, 100% { transform: scaleY(0.32); }
+  50% { transform: scaleY(1); }
+}
+
+.eq-bar {
+  display: inline-block;
+  width: 2px;
+  height: 11px;
+  border-radius: 99px;
+  transform-origin: bottom;
+  animation: eq-bounce 900ms ease-in-out infinite;
+}
+
+.eq-bar-2 { animation-delay: 180ms; animation-duration: 780ms; }
+.eq-bar-3 { animation-delay: 360ms; animation-duration: 1020ms; }
 
 @keyframes drawer-in {
   from {
@@ -73,8 +275,24 @@
     opacity: 1;
   }
 }
+
 .drawer-in {
-  animation: drawer-in 140ms ease-out;
+  animation: drawer-in 150ms ease-out;
+}
+
+@keyframes pop-in {
+  from {
+    transform: translateY(-6px) scale(0.98);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.pop-in {
+  animation: pop-in 130ms ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {

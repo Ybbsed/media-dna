@@ -1,0 +1,151 @@
+import { useEffect, useRef, useState } from 'react'
+import { useI18n } from '../lib/i18n'
+import { SKINS, useSkin } from '../lib/skins'
+
+export function SkinPicker({ align = 'right' }: { align?: 'left' | 'right' }) {
+  const { lang, t } = useI18n()
+  const { skin, skinId, setSkin, density, setDensity, ambient, setAmbient } = useSkin()
+  const [open, setOpen] = useState(false)
+  const rootRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const onPointer = (e: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+        setOpen(false)
+      }
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    window.addEventListener('mousedown', onPointer)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('mousedown', onPointer)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  return (
+    <div ref={rootRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        title={t('skin.title')}
+        className="inline-flex items-center gap-2 rounded-sm border border-hairline bg-surface/80 px-2.5 py-1.5 text-xs text-ink-2 transition-colors hover:border-ink-3/60 hover:bg-raised hover:text-ink"
+      >
+        <span className="flex items-center -space-x-1" aria-hidden>
+          <span
+            className="size-2.5 rounded-full border border-canvas"
+            style={{ backgroundColor: skin.tokens.canvas }}
+          />
+          <span
+            className="size-2.5 rounded-full border border-canvas"
+            style={{ backgroundColor: skin.tokens.accent }}
+          />
+        </span>
+        <span className="hidden sm:inline">{t('skin.button')}</span>
+      </button>
+
+      {open && (
+        <div
+          role="dialog"
+          aria-label={t('skin.title')}
+          className={`pop-in absolute top-11 z-50 w-[336px] max-w-[calc(100vw-2rem)] rounded-md border border-hairline bg-surface p-4 shadow-2xl ${
+            align === 'right' ? 'right-0' : 'left-0'
+          }`}
+        >
+          <div className="mb-3 flex items-baseline justify-between gap-2">
+            <div>
+              <p className="text-xs font-semibold tracking-tight text-ink">{t('skin.title')}</p>
+              <p className="text-[11px] text-ink-3">{t('skin.subtitle')}</p>
+            </div>
+            <span className="num rounded-sm border border-hairline bg-raised px-1.5 py-0.5 text-[10px] text-ink-2">
+              {SKINS.length}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-1.5">
+            {SKINS.map((item) => {
+              const selected = item.id === skinId
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setSkin(item.id)}
+                  className={`flex items-center justify-between gap-3 rounded-sm border px-3 py-2 text-left transition-all ${
+                    selected
+                      ? 'border-accent bg-raised text-ink'
+                      : 'border-hairline/70 bg-canvas/50 text-ink-2 hover:border-ink-3/50 hover:bg-raised/60 hover:text-ink'
+                  }`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <span className="truncate text-xs font-medium text-ink">{item.name}</span>
+                      {item.mode === 'light' && (
+                        <span className="rounded-[3px] border border-hairline bg-surface px-1 py-0.2 text-[9px] uppercase tracking-wider text-ink-3">
+                          {t('skin.lightTag')}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 truncate text-[11px] text-ink-3">{item.tagline[lang]}</p>
+                  </div>
+
+                  <span className="flex shrink-0 items-center gap-1" aria-hidden>
+                    {item.swatches.map((hex, idx) => (
+                      <span
+                        key={`${item.id}-${idx}`}
+                        className="size-3 rounded-full border border-black/25"
+                        style={{ backgroundColor: hex }}
+                      />
+                    ))}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="mt-3.5 space-y-2.5 border-t border-hairline pt-3">
+            <div className="flex items-center justify-between gap-3 text-xs">
+              <span className="text-ink-2">{t('skin.density')}</span>
+              <div className="flex rounded-sm border border-hairline bg-canvas p-0.5">
+                {(['comfortable', 'compact'] as const).map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    onClick={() => setDensity(d)}
+                    className={`rounded-[4px] px-2 py-0.5 text-[11px] transition-colors ${
+                      density === d ? 'bg-raised font-medium text-ink' : 'text-ink-3 hover:text-ink'
+                    }`}
+                  >
+                    {t(d === 'comfortable' ? 'skin.density.comfortable' : 'skin.density.compact')}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 text-xs">
+              <span className="text-ink-2">{t('skin.ambient')}</span>
+              <div className="flex rounded-sm border border-hairline bg-canvas p-0.5">
+                {(['dynamic', 'calm'] as const).map((a) => (
+                  <button
+                    key={a}
+                    type="button"
+                    onClick={() => setAmbient(a)}
+                    className={`rounded-[4px] px-2 py-0.5 text-[11px] transition-colors ${
+                      ambient === a ? 'bg-raised font-medium text-ink' : 'text-ink-3 hover:text-ink'
+                    }`}
+                  >
+                    {t(a === 'dynamic' ? 'skin.ambient.dynamic' : 'skin.ambient.calm')}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
