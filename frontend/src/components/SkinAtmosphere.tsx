@@ -242,9 +242,9 @@ export function SkinAtmosphere() {
         <svg className="absolute right-0 top-10 h-52 w-72 opacity-35" viewBox="0 0 300 210" fill="none">
           <path d="M300 22C240 42 195 62 128 110" stroke="#7A4957" strokeWidth="3" strokeLinecap="round" />
           <path d="M222 52C205 28 188 18 164 12M186 74C162 72 142 78 122 86" stroke="#7A4957" strokeWidth="2" strokeLinecap="round" />
-          {[
+          {([
             [128, 110, 9], [164, 12, 8], [186, 74, 10], [224, 52, 9], [256, 36, 8], [148, 84, 7],
-          ].map(([cx, cy, r], idx) => (
+          ] as const).map(([cx, cy, r], idx) => (
             <g key={idx}>
               <circle cx={cx} cy={cy} r={r} fill="#F472B6" opacity="0.65" />
               <circle cx={cx} cy={cy} r={r * 0.35} fill="#FDE68A" />

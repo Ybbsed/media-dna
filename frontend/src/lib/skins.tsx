@@ -340,7 +340,8 @@ function readStoredSkin(): SkinId {
     const saved = window.localStorage.getItem(SKIN_STORAGE_KEY)
     if (saved) {
       if (saved in SKIN_MAP) return saved as SkinId
-      if (saved in LEGACY_SKIN_MAP) return LEGACY_SKIN_MAP[saved]
+      const legacy = LEGACY_SKIN_MAP[saved]
+      if (legacy) return legacy
     }
   } catch {
     // ignore storage errors
