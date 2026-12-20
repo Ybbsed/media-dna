@@ -3,16 +3,33 @@ import { Panel, PanelMessage } from '../components/Panel'
 import { Spinner } from '../components/Spinner'
 import { errorMessage, getDiscordStats, importDiscordByPath, uploadDiscordZip } from '../lib/api'
 import { formatInt, formatPercent, formatRelative } from '../lib/format'
+import { useI18n, type Lang } from '../lib/i18n'
 import type { DiscordScope, DiscordStatsResponse } from '../types/api'
 
 type PlaceTab = 'servers' | 'channels' | 'dms'
 
-function formatCalendarDate(iso: string): string {
+const DAYS_SHORT: Record<Lang, readonly string[]> = {
+  de: ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'],
+  en: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+}
+
+const WEEKDAY_EN: Record<string, string> = {
+  Montag: 'Monday',
+  Dienstag: 'Tuesday',
+  Mittwoch: 'Wednesday',
+  Donnerstag: 'Thursday',
+  Freitag: 'Friday',
+  Samstag: 'Saturday',
+  Sonntag: 'Sunday',
+}
+
+function formatCalendarDate(iso: string, lang: Lang): string {
   const [y, m, d] = iso.slice(0, 10).split('-')
-  return `${d}.${m}.${y}`
+  return lang === 'en' ? `${y}-${m}-${d}` : `${d}.${m}.${y}`
 }
 
 export default function DiscordPage({ embedded = false }: { embedded?: boolean }) {
+  const { t } = useI18n()
   const [year, setYear] = useState<number | null>(null)
   const [scope, setScope] = useState<DiscordScope>('all')
   const [data, setData] = useState<DiscordStatsResponse | null>(null)
@@ -46,7 +63,7 @@ export default function DiscordPage({ embedded = false }: { embedded?: boolean }
   const handleFileUpload = useCallback(
     async (file: File) => {
       if (!file.name.toLowerCase().endsWith('.zip')) {
-        setError('Bitte lade die originale Discord-Datenpaket-.zip-Datei hoch.')
+        setError(t('discord.zipOnlyError'))
         return
       }
       setImporting(true)
@@ -55,7 +72,7 @@ export default function DiscordPage({ embedded = false }: { embedded?: boolean }
       try {
         const res = await uploadDiscordZip(file)
         setImportNote(
-          `Import abgeschlossen: ${formatInt(res.messages_imported)} Nachrichten aus ${formatInt(res.channels_imported)} Channels.`,
+          `${t('discord.importDonePrefix')} ${formatInt(res.messages_imported)} ${t('discord.importDoneMid')} ${formatInt(res.channels_imported)} ${t('discord.importDoneSuffix')}`,
         )
         setShowImportPanel(false)
         setYear(null)
@@ -66,7 +83,7 @@ export default function DiscordPage({ embedded = false }: { embedded?: boolean }
         setImporting(false)
       }
     },
-    [load, scope],
+    [load, scope, t],
   )
 
   const handlePathImport = useCallback(async () => {
@@ -78,7 +95,7 @@ export default function DiscordPage({ embedded = false }: { embedded?: boolean }
     try {
       const res = await importDiscordByPath(cleaned)
       setImportNote(
-        `Import abgeschlossen: ${formatInt(res.messages_imported)} Nachrichten aus ${formatInt(res.channels_imported)} Channels.`,
+        `${t('discord.importDonePrefix')} ${formatInt(res.messages_imported)} ${t('discord.importDoneMid')} ${formatInt(res.channels_imported)} ${t('discord.importDoneSuffix')}`,
       )
       setShowImportPanel(false)
       setZipPathInput('')
@@ -89,10 +106,10 @@ export default function DiscordPage({ embedded = false }: { embedded?: boolean }
     } finally {
       setImporting(false)
     }
-  }, [zipPathInput, load, scope])
+  }, [zipPathInput, load, scope, t])
 
   const renderImporterBox = () => (
-    <Panel title="Discord Recap" note="100 % lokal · Datenpaket (.zip)">
+    <Panel title="Discord Recap" note={t('discord.panelNote')}>
       <div className="space-y-4">
         <div
           onDragOver={(e) => {
@@ -111,11 +128,9 @@ export default function DiscordPage({ embedded = false }: { embedded?: boolean }
           }`}
         >
           <p className="text-sm font-medium text-ink">
-            {importing ? 'Entpacke & analysiere dein Discord-Archiv …' : 'Discord package.zip hier ablegen'}
+            {importing ? t('discord.extracting') : t('discord.dropHere')}
           </p>
-          <p className="mt-1.5 text-xs text-ink-3">
-            Nachrichten, Server, Channels, DMs, Custom-Emojis, Top-Wörter, 24h-Rhythmus & (falls enthalten) Voice/Games.
-          </p>
+          <p className="mt-1.5 text-xs text-ink-3">{t('discord.dropDesc')}</p>
           <div className="mt-4">
             <input
               ref={fileInputRef}
@@ -135,7 +150,7 @@ export default function DiscordPage({ embedded = false }: { embedded?: boolean }
               className="inline-flex items-center gap-2 rounded-sm bg-accent px-4 py-1.5 text-xs font-medium text-ink hover:opacity-90 disabled:opacity-60"
             >
               {importing ? <Spinner /> : null}
-              <span>{importing ? 'Importiere …' : 'ZIP-Datei auswählen'}</span>
+              <span>{importing ? t('discord.importing') : t('discord.selectZip')}</span>
             </button>
           </div>
         </div>
@@ -145,7 +160,7 @@ export default function DiscordPage({ embedded = false }: { embedded?: boolean }
             type="text"
             value={zipPathInput}
             onChange={(e) => setZipPathInput(e.target.value)}
-            placeholder='Oder lokalen Pfad einfügen (schneller bei großen ZIPs), z. B. C:\Users\DEINNAME\Downloads\package.zip'
+            placeholder={t('discord.pathPlaceholder')}
             className="min-w-0 flex-1 rounded-sm border border-hairline bg-canvas px-3 py-1.5 text-xs text-ink placeholder:text-ink-3 focus:border-ink-3 focus:outline-none"
           />
           <button
@@ -154,7 +169,7 @@ export default function DiscordPage({ embedded = false }: { embedded?: boolean }
             onClick={() => void handlePathImport()}
             className="rounded-sm border border-hairline px-3 py-1.5 text-xs text-ink hover:bg-raised disabled:opacity-50"
           >
-            Pfad importieren
+            {t('discord.importPath')}
           </button>
         </div>
       </div>
@@ -168,7 +183,7 @@ export default function DiscordPage({ embedded = false }: { embedded?: boolean }
       <div className="flex items-center justify-center py-12 text-sm text-ink-3">
         <span className="flex items-center gap-2.5">
           <Spinner />
-          Lade Discord Recap …
+          {t('discord.loading')}
         </span>
       </div>
     )
@@ -223,11 +238,12 @@ function DiscordLoadedView({
   onYearChange: (y: number | null) => void
   onScopeChange: (s: DiscordScope) => void
   placeTab: PlaceTab
-  onPlaceTabChange: (t: PlaceTab) => void
+  onPlaceTabChange: (tab: PlaceTab) => void
   showImportPanel: boolean
   onToggleImportPanel: () => void
   importerBox: ReactNode
 }) {
+  const { lang, t } = useI18n()
   const kpis = data.kpis!
   const hl = data.highlights!
   const hourly = data.hourly_activity ?? []
@@ -235,19 +251,25 @@ function DiscordLoadedView({
   const maxHour = Math.max(...hourly.map((h) => h.messages), 1)
   const maxWd = Math.max(...weekday.map((w) => w.messages), 1)
 
+  const peakWeekdayLabel = hl.peak_weekday
+    ? lang === 'en'
+      ? WEEKDAY_EN[hl.peak_weekday.label] ?? hl.peak_weekday.label
+      : hl.peak_weekday.label
+    : null
+
   return (
     <div className="space-y-5">
       {/* Kopfzeile mit Jahr- & Scope-Filter */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-hairline bg-surface px-5 py-3.5">
         <div>
           <p className="text-sm font-medium text-ink">
-            Discord Recap {year ?? 'All-Time'}
+            Discord Recap {year ?? t('discord.allTime')}
             {data.meta?.username ? ` · ${data.meta.username}` : ''}
           </p>
           <p className="num text-xs text-ink-3">
-            Importiert {formatRelative(data.meta?.imported_at ?? null)}
+            {t('discord.imported')} {formatRelative(data.meta?.imported_at ?? null)}
             {data.meta?.first_message_at && data.meta?.last_message_at
-              ? ` · Archiv ${data.meta.first_message_at.slice(0, 10)} bis ${data.meta.last_message_at.slice(0, 10)}`
+              ? ` · ${t('discord.archive')} ${data.meta.first_message_at.slice(0, 10)} ${t('discord.to')} ${data.meta.last_message_at.slice(0, 10)}`
               : ''}
           </p>
         </div>
@@ -261,7 +283,7 @@ function DiscordLoadedView({
                 year === null ? 'bg-accent text-ink' : 'text-ink-2 hover:text-ink'
               }`}
             >
-              All
+              {t('discord.allShort')}
             </button>
             {data.available_years.slice(0, 6).map((yr) => (
               <button
@@ -280,9 +302,9 @@ function DiscordLoadedView({
           <div className="flex rounded-sm border border-hairline p-0.5">
             {(
               [
-                ['all', 'Alle'],
-                ['servers', 'Server'],
-                ['dms', 'DMs'],
+                ['all', t('discord.all')],
+                ['servers', t('discord.servers')],
+                ['dms', t('discord.dms')],
               ] as const
             ).map(([val, label]) => (
               <button
@@ -303,7 +325,7 @@ function DiscordLoadedView({
             onClick={onToggleImportPanel}
             className="rounded-sm border border-hairline px-3 py-1 text-xs text-ink-2 hover:bg-raised hover:text-ink"
           >
-            {showImportPanel ? 'Import schließen' : 'Neues Paket'}
+            {showImportPanel ? t('discord.closeImport') : t('discord.newPackage')}
           </button>
         </div>
       </div>
@@ -313,49 +335,51 @@ function DiscordLoadedView({
       {/* KPIs */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <KpiBox
-          label="Nachrichten"
+          label={t('discord.messages')}
           value={formatInt(kpis.total_messages)}
-          sub={`${formatInt(kpis.total_attachments)} Anhänge · ${formatInt(kpis.total_links)} Links`}
+          sub={`${formatInt(kpis.total_attachments)} ${t('discord.attachments')} · ${formatInt(kpis.total_links)} ${t('discord.links')}`}
         />
         <KpiBox
-          label="Wörter geschrieben"
+          label={t('discord.wordsWritten')}
           value={formatInt(kpis.total_words)}
-          sub={`Ø ${kpis.avg_words_per_message} Wörter / Nachricht`}
+          sub={`Ø ${kpis.avg_words_per_message} ${t('discord.wordsPerMsg')}`}
         />
         <KpiBox
-          label="Längste Streak"
-          value={`${formatInt(kpis.longest_streak_days)} Tage`}
-          sub={`${formatInt(kpis.active_days)} aktive Tage`}
+          label={t('discord.longestStreak')}
+          value={`${formatInt(kpis.longest_streak_days)} ${t('discord.days')}`}
+          sub={`${formatInt(kpis.active_days)} ${t('discord.activeDays')}`}
         />
         <KpiBox
-          label="Night-Owl-Quote"
+          label={t('discord.nightOwl')}
           value={formatPercent(kpis.night_owl_percent)}
-          sub={hl.peak_hour ? `Peak: ${hl.peak_hour.label}` : '22:00–05:00 Uhr'}
+          sub={hl.peak_hour ? `${t('discord.peak')}: ${hl.peak_hour.label}` : t('discord.nightHours')}
         />
       </div>
 
       {/* Highlights */}
       <div className="grid gap-4 md:grid-cols-3">
         <div className="rounded-md border border-hairline bg-surface p-4 text-xs">
-          <p className="text-[11px] uppercase tracking-[0.12em] text-ink-3">Aktivster Tag</p>
+          <p className="text-[11px] uppercase tracking-[0.12em] text-ink-3">{t('discord.busiestDay')}</p>
           <p className="num mt-1.5 text-sm font-medium text-ink">
-            {hl.busiest_day ? `${formatCalendarDate(hl.busiest_day.date)} · ${formatInt(hl.busiest_day.messages)} Msg` : '–'}
+            {hl.busiest_day
+              ? `${formatCalendarDate(hl.busiest_day.date, lang)} · ${formatInt(hl.busiest_day.messages)} ${t('discord.msgShort')}`
+              : '–'}
           </p>
         </div>
         <div className="rounded-md border border-hairline bg-surface p-4 text-xs">
-          <p className="text-[11px] uppercase tracking-[0.12em] text-ink-3">Stärkster Wochentag</p>
+          <p className="text-[11px] uppercase tracking-[0.12em] text-ink-3">{t('discord.peakWeekday')}</p>
           <p className="num mt-1.5 text-sm font-medium text-ink">
-            {hl.peak_weekday ? `${hl.peak_weekday.label} (${formatInt(hl.peak_weekday.messages)})` : '–'}
+            {hl.peak_weekday ? `${peakWeekdayLabel} (${formatInt(hl.peak_weekday.messages)})` : '–'}
           </p>
         </div>
         <div className="rounded-md border border-hairline bg-surface p-4 text-xs">
-          <p className="text-[11px] uppercase tracking-[0.12em] text-ink-3">Erste Nachricht</p>
+          <p className="text-[11px] uppercase tracking-[0.12em] text-ink-3">{t('discord.firstMessage')}</p>
           <p className="mt-1.5 truncate text-sm text-ink" title={hl.first_message?.preview ?? ''}>
             {hl.first_message ? `„${hl.first_message.preview}“` : '–'}
           </p>
           {hl.first_message && (
             <p className="num mt-0.5 truncate text-[11px] text-ink-3">
-              {formatCalendarDate(hl.first_message.sent_at)} · {hl.first_message.guild ?? hl.first_message.channel}
+              {formatCalendarDate(hl.first_message.sent_at, lang)} · {hl.first_message.guild ?? hl.first_message.channel}
             </p>
           )}
         </div>
@@ -364,14 +388,14 @@ function DiscordLoadedView({
       {/* Orte & Ausdruck */}
       <div className="grid gap-5 lg:grid-cols-2">
         <Panel
-          title="Top-Orte"
+          title={t('discord.topPlaces')}
           note={
             <div className="flex rounded-sm border border-hairline p-0.5">
               {(
                 [
-                  ['servers', 'Server'],
-                  ['channels', 'Channels'],
-                  ['dms', 'DMs'],
+                  ['servers', t('discord.servers')],
+                  ['channels', t('discord.channels')],
+                  ['dms', t('discord.dms')],
                 ] as const
               ).map(([k, lbl]) => (
                 <button
@@ -388,9 +412,9 @@ function DiscordLoadedView({
             </div>
           }
         >
-          {placeTab === 'servers' && (
-            (data.top_servers?.length ?? 0) === 0 ? (
-              <PanelMessage>Keine Server-Nachrichten in diesem Filter.</PanelMessage>
+          {placeTab === 'servers' &&
+            ((data.top_servers?.length ?? 0) === 0 ? (
+              <PanelMessage>{t('discord.noServers')}</PanelMessage>
             ) : (
               <ol className="divide-y divide-hairline">
                 {data.top_servers!.map((s, idx) => (
@@ -405,12 +429,11 @@ function DiscordLoadedView({
                   </li>
                 ))}
               </ol>
-            )
-          )}
+            ))}
 
-          {placeTab === 'channels' && (
-            (data.top_channels?.length ?? 0) === 0 ? (
-              <PanelMessage>Keine Server-Channels in diesem Filter.</PanelMessage>
+          {placeTab === 'channels' &&
+            ((data.top_channels?.length ?? 0) === 0 ? (
+              <PanelMessage>{t('discord.noChannels')}</PanelMessage>
             ) : (
               <ol className="divide-y divide-hairline">
                 {data.top_channels!.map((c, idx) => (
@@ -419,16 +442,17 @@ function DiscordLoadedView({
                       <p className="truncate text-sm text-ink">#{c.channel_name}</p>
                       {c.guild_name && <p className="truncate text-[11px] text-ink-3">{c.guild_name}</p>}
                     </div>
-                    <span className="num shrink-0 text-ink-2">{formatInt(c.messages)} Msg</span>
+                    <span className="num shrink-0 text-ink-2">
+                      {formatInt(c.messages)} {t('discord.msgShort')}
+                    </span>
                   </li>
                 ))}
               </ol>
-            )
-          )}
+            ))}
 
-          {placeTab === 'dms' && (
-            (data.top_dms?.length ?? 0) === 0 ? (
-              <PanelMessage>Keine DMs in diesem Filter.</PanelMessage>
+          {placeTab === 'dms' &&
+            ((data.top_dms?.length ?? 0) === 0 ? (
+              <PanelMessage>{t('discord.noDms')}</PanelMessage>
             ) : (
               <ol className="divide-y divide-hairline">
                 {data.top_dms!.map((d, idx) => (
@@ -437,20 +461,21 @@ function DiscordLoadedView({
                       <span className="num w-4 text-right text-ink-3">{idx + 1}</span>
                       <span className="truncate text-sm text-ink">{d.channel_name}</span>
                     </span>
-                    <span className="num shrink-0 text-ink-2">{formatInt(d.messages)} Msg</span>
+                    <span className="num shrink-0 text-ink-2">
+                      {formatInt(d.messages)} {t('discord.msgShort')}
+                    </span>
                   </li>
                 ))}
               </ol>
-            )
-          )}
+            ))}
         </Panel>
 
-        <Panel title="Emojis & Lieblingswörter">
+        <Panel title={t('discord.emojisWords')}>
           <div className="space-y-4">
             <div>
-              <p className="mb-2 text-[11px] uppercase tracking-[0.12em] text-ink-3">Top Emojis</p>
+              <p className="mb-2 text-[11px] uppercase tracking-[0.12em] text-ink-3">{t('discord.topEmojis')}</p>
               {(data.top_emojis?.length ?? 0) === 0 ? (
-                <p className="text-xs text-ink-3">Keine Emojis im Zeitraum.</p>
+                <p className="text-xs text-ink-3">{t('discord.noEmojis')}</p>
               ) : (
                 <div className="flex flex-wrap gap-2">
                   {data.top_emojis!.map((em, idx) => (
@@ -472,9 +497,9 @@ function DiscordLoadedView({
             </div>
 
             <div className="border-t border-hairline pt-3.5">
-              <p className="mb-2 text-[11px] uppercase tracking-[0.12em] text-ink-3">Häufigste Wörter</p>
+              <p className="mb-2 text-[11px] uppercase tracking-[0.12em] text-ink-3">{t('discord.topWords')}</p>
               {(data.top_words?.length ?? 0) === 0 ? (
-                <p className="text-xs text-ink-3">Keine Wortdaten im Zeitraum.</p>
+                <p className="text-xs text-ink-3">{t('discord.noWords')}</p>
               ) : (
                 <div className="flex flex-wrap gap-1.5">
                   {data.top_words!.map((w) => (
@@ -495,18 +520,19 @@ function DiscordLoadedView({
 
       {/* Aktivitaets-Rhythmus */}
       <div className="grid gap-5 lg:grid-cols-3">
-        <Panel title="Nach Uhrzeit" note="24h (lokal)" className="lg:col-span-2">
+        <Panel title={t('discord.byHour')} note={t('discord.local24h')} className="lg:col-span-2">
           <div className="flex h-36 items-end gap-1 pt-2">
             {hourly.map((h) => {
               const pct = h.messages > 0 ? Math.max(5, Math.round((h.messages / maxHour) * 100)) : 2
               const night = h.hour >= 22 || h.hour < 5
+              const hourUnit = t('discord.hourTooltip')
               return (
                 <div key={h.hour} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
                   <div className="flex w-full flex-1 items-end">
                     <div
                       className={`w-full rounded-t-[2px] ${night ? 'bg-accent' : 'bg-ink-2/70'}`}
                       style={{ height: `${pct}%` }}
-                      title={`${String(h.hour).padStart(2, '0')}:00 Uhr: ${formatInt(h.messages)} Nachrichten`}
+                      title={`${String(h.hour).padStart(2, '0')}:00${hourUnit ? ` ${hourUnit}` : ''}: ${formatInt(h.messages)} ${t('discord.messages')}`}
                     />
                   </div>
                   <span className="num text-[10px] text-ink-3">{h.hour % 3 === 0 ? `${h.hour}` : ''}</span>
@@ -516,13 +542,14 @@ function DiscordLoadedView({
           </div>
         </Panel>
 
-        <Panel title="Nach Wochentag">
+        <Panel title={t('discord.byWeekday')}>
           <ul className="space-y-2">
             {weekday.map((w) => {
               const pct = Math.round((w.messages / maxWd) * 100)
+              const shortLabel = DAYS_SHORT[lang][w.day_index] ?? w.label
               return (
                 <li key={w.day_index} className="flex items-center gap-2.5 text-xs">
-                  <span className="w-6 text-ink-3">{w.label}</span>
+                  <span className="w-7 text-ink-3">{shortLabel}</span>
                   <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-hairline">
                     <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
                   </div>
@@ -535,32 +562,35 @@ function DiscordLoadedView({
       </div>
 
       {/* Optionale Analytics */}
-      {data.analytics && (data.analytics.voice_joins > 0 || data.analytics.reactions_added > 0 || data.analytics.top_games_launched.length > 0) && (
-        <Panel title="Discord-Aktivität (Analytics)" note="Aus activity/analytics">
-          <div className="flex flex-wrap gap-6 text-xs">
-            <div>
-              <p className="text-ink-3">Voice-Joins</p>
-              <p className="num mt-0.5 text-lg font-semibold text-ink">{formatInt(data.analytics.voice_joins)}</p>
-            </div>
-            <div>
-              <p className="text-ink-3">Reaktionen vergeben</p>
-              <p className="num mt-0.5 text-lg font-semibold text-ink">{formatInt(data.analytics.reactions_added)}</p>
-            </div>
-            {data.analytics.top_games_launched.length > 0 && (
-              <div className="min-w-0 flex-1">
-                <p className="text-ink-3">Meistgestartete Games (Discord-Erkennung)</p>
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  {data.analytics.top_games_launched.map((g) => (
-                    <span key={g.game} className="rounded-sm border border-hairline bg-raised px-2 py-0.5 text-ink-2">
-                      {g.game} <span className="num text-ink-3">({formatInt(g.launches)}×)</span>
-                    </span>
-                  ))}
-                </div>
+      {data.analytics &&
+        (data.analytics.voice_joins > 0 ||
+          data.analytics.reactions_added > 0 ||
+          data.analytics.top_games_launched.length > 0) && (
+          <Panel title={t('discord.analyticsTitle')} note={t('discord.analyticsNote')}>
+            <div className="flex flex-wrap gap-6 text-xs">
+              <div>
+                <p className="text-ink-3">{t('discord.voiceJoins')}</p>
+                <p className="num mt-0.5 text-lg font-semibold text-ink">{formatInt(data.analytics.voice_joins)}</p>
               </div>
-            )}
-          </div>
-        </Panel>
-      )}
+              <div>
+                <p className="text-ink-3">{t('discord.reactions')}</p>
+                <p className="num mt-0.5 text-lg font-semibold text-ink">{formatInt(data.analytics.reactions_added)}</p>
+              </div>
+              {data.analytics.top_games_launched.length > 0 && (
+                <div className="min-w-0 flex-1">
+                  <p className="text-ink-3">{t('discord.topGamesLaunched')}</p>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {data.analytics.top_games_launched.map((g) => (
+                      <span key={g.game} className="rounded-sm border border-hairline bg-raised px-2 py-0.5 text-ink-2">
+                        {g.game} <span className="num text-ink-3">({formatInt(g.launches)}×)</span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </Panel>
+        )}
     </div>
   )
 }

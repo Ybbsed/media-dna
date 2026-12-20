@@ -3,6 +3,7 @@ import { Panel, PanelMessage } from '../components/Panel'
 import { Spinner } from '../components/Spinner'
 import { errorMessage, generateDiscovery, getLatestDiscovery, sendDiscoveryFeedback } from '../lib/api'
 import { formatRelative } from '../lib/format'
+import { useI18n } from '../lib/i18n'
 import { mediaMeta } from '../lib/theme'
 import type {
   DiscoveryFeedbackStatus,
@@ -12,16 +13,8 @@ import type {
   DiscoveryResponse,
 } from '../types/api'
 
-const FILTERS: ReadonlyArray<{ value: DiscoveryFilter; label: string }> = [
-  { value: 'all', label: 'Gemischt' },
-  { value: 'game', label: 'Games' },
-  { value: 'movie', label: 'Filme' },
-  { value: 'series', label: 'Serien' },
-  { value: 'music', label: 'Musik' },
-  { value: 'youtube', label: 'YouTube' },
-]
-
 export default function DiscoveryPage() {
+  const { t, mediaLabel } = useI18n()
   const [data, setData] = useState<DiscoveryResponse | null>(null)
   const [mode, setMode] = useState<DiscoveryMode>('dna_match')
   const [mediaFilter, setMediaFilter] = useState<DiscoveryFilter>('all')
@@ -29,6 +22,15 @@ export default function DiscoveryPage() {
   const [loading, setLoading] = useState(true)
   const [generating, setGenerating] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  const filters: ReadonlyArray<{ value: DiscoveryFilter; label: string }> = [
+    { value: 'all', label: t('discovery.mixed') },
+    { value: 'game', label: mediaLabel('game') },
+    { value: 'movie', label: mediaLabel('movie') },
+    { value: 'series', label: mediaLabel('series') },
+    { value: 'music', label: mediaLabel('music') },
+    { value: 'youtube', label: mediaLabel('youtube') },
+  ]
 
   const loadLatest = useCallback(async () => {
     setLoading(true)
@@ -80,7 +82,7 @@ export default function DiscoveryPage() {
       <div className="flex items-center justify-center py-24 text-sm text-ink-3">
         <span className="flex items-center gap-2.5">
           <Spinner />
-          Lade Discovery …
+          {t('discovery.loading')}
         </span>
       </div>
     )
@@ -103,7 +105,7 @@ export default function DiscoveryPage() {
                 mode === 'dna_match' ? 'bg-raised text-ink' : 'text-ink-2 hover:text-ink'
               }`}
             >
-              DNA-Match
+              {t('discovery.dnaMatch')}
             </button>
             <button
               type="button"
@@ -113,12 +115,12 @@ export default function DiscoveryPage() {
                 mode === 'blind_spot' ? 'bg-raised text-ink' : 'text-ink-2 hover:text-ink'
               }`}
             >
-              Blinde Flecken
+              {t('discovery.blindSpots')}
             </button>
           </div>
 
           <div className="flex flex-wrap rounded-sm border border-hairline p-0.5">
-            {FILTERS.map((f) => (
+            {filters.map((f) => (
               <button
                 key={f.value}
                 type="button"
@@ -144,7 +146,7 @@ export default function DiscoveryPage() {
                 : 'border-hairline text-ink-2 hover:bg-raised hover:text-ink'
             }`}
           >
-            Merkliste ({saved.length})
+            {t('discovery.watchlist')} ({saved.length})
           </button>
 
           <button
@@ -156,10 +158,10 @@ export default function DiscoveryPage() {
             {generating ? (
               <>
                 <Spinner />
-                <span>Kuratiere …</span>
+                <span>{t('discovery.curating')}</span>
               </>
             ) : (
-              <span>{batch ? 'Neue Empfehlungen' : 'Empfehlungen erstellen'}</span>
+              <span>{batch ? t('discovery.newRecs') : t('discovery.createRecs')}</span>
             )}
           </button>
         </div>
@@ -170,9 +172,9 @@ export default function DiscoveryPage() {
       )}
 
       {view === 'saved' ? (
-        <Panel title="Deine Merkliste" note={`${saved.length} gespeichert`}>
+        <Panel title={t('discovery.watchlistTitle')} note={`${saved.length} ${t('discovery.savedCount')}`}>
           {saved.length === 0 ? (
-            <PanelMessage>Noch nichts auf der Merkliste. Klicke bei einer Empfehlung auf „Merken“.</PanelMessage>
+            <PanelMessage>{t('discovery.watchlistEmpty')}</PanelMessage>
           ) : (
             <div className="grid gap-4 md:grid-cols-2">
               {saved.map((item) => (
@@ -188,11 +190,11 @@ export default function DiscoveryPage() {
         </Panel>
       ) : !batch ? (
         <div className="rounded-md border border-hairline bg-surface px-6 py-16 text-center">
-          <p className="text-base font-medium text-ink">Personalisierte Empfehlungen aus deiner Media DNA</p>
+          <p className="text-base font-medium text-ink">{t('discovery.emptyTitle')}</p>
           <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-ink-2">
-            Wähle oben zwischen <span className="text-ink">DNA-Match</span> (trifft deinen Kern-Geschmack) oder{' '}
-            <span className="text-ink">Blinde Flecken</span> (gezielt etwas Neues) – alles abgeglichen gegen deine
-            bisherige Bibliothek, damit keine bekannten Titel doppelt auftauchen.
+            {t('discovery.emptyDesc1')} <span className="text-ink">{t('discovery.dnaMatch')}</span>{' '}
+            {t('discovery.emptyDesc2')} <span className="text-ink">{t('discovery.blindSpots')}</span>{' '}
+            {t('discovery.emptyDesc3')}
           </p>
           <button
             type="button"
@@ -201,7 +203,7 @@ export default function DiscoveryPage() {
             className="mt-6 inline-flex items-center gap-2 rounded-sm bg-accent px-4 py-2 text-xs font-medium text-ink hover:opacity-90 disabled:opacity-60"
           >
             {generating ? <Spinner /> : null}
-            <span>{generating ? 'Suche passende Titel …' : 'Erste Empfehlungen erstellen'}</span>
+            <span>{generating ? t('discovery.searching') : t('discovery.createFirst')}</span>
           </button>
         </div>
       ) : (
@@ -209,13 +211,14 @@ export default function DiscoveryPage() {
           <div className="flex flex-wrap items-baseline justify-between gap-3 px-1">
             <p className="max-w-3xl text-sm text-ink-2">{batch.intro}</p>
             <span className="num shrink-0 text-xs text-ink-3">
-              {batch.mode === 'dna_match' ? 'DNA-Match' : 'Blinde Flecken'} · {formatRelative(batch.created_at)}
+              {batch.mode === 'dna_match' ? t('discovery.dnaMatch') : t('discovery.blindSpots')} ·{' '}
+              {formatRelative(batch.created_at)}
             </span>
           </div>
 
           {batch.recommendations.length === 0 ? (
-            <Panel title="Alle durchgesehen">
-              <PanelMessage>Du hast alle Vorschläge dieser Runde bearbeitet – generiere oben einfach neue!</PanelMessage>
+            <Panel title={t('discovery.allReviewedTitle')}>
+              <PanelMessage>{t('discovery.allReviewedMsg')}</PanelMessage>
             </Panel>
           ) : (
             <div className="grid gap-4 md:grid-cols-2">
@@ -244,6 +247,7 @@ function RecommendationCard({
   isSavedView: boolean
   onFeedback: (item: DiscoveryRecommendation, status: DiscoveryFeedbackStatus) => Promise<void>
 }) {
+  const { t, mediaLabel } = useI18n()
   const [imgFailed, setImgFailed] = useState(false)
   const meta = mediaMeta(item.media_type)
   const isSaved = isSavedView || item.feedback === 'saved'
@@ -259,7 +263,11 @@ function RecommendationCard({
               loading="lazy"
               onError={() => setImgFailed(true)}
               className={`rounded-[3px] border border-hairline/70 object-cover ${
-                item.media_type === 'game' ? 'h-14 w-[120px]' : item.media_type === 'music' || item.media_type === 'youtube' ? 'size-16' : 'h-24 w-16'
+                item.media_type === 'game'
+                  ? 'h-14 w-[120px]'
+                  : item.media_type === 'music' || item.media_type === 'youtube'
+                    ? 'size-16'
+                    : 'h-24 w-16'
               }`}
             />
           ) : (
@@ -278,7 +286,7 @@ function RecommendationCard({
               <div className="flex items-center gap-2 text-[11px] text-ink-3">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="size-1.5 rounded-full" style={{ backgroundColor: meta.color }} aria-hidden />
-                  {meta.label}
+                  {mediaLabel(item.media_type)}
                 </span>
                 {item.year && <span className="num">· {item.year}</span>}
                 {item.rating ? <span className="num">· ★ {item.rating}</span> : null}
@@ -308,7 +316,7 @@ function RecommendationCard({
 
           {item.based_on && item.based_on.length > 0 && (
             <p className="text-[11px] text-ink-3">
-              Weil du magst: <span className="text-ink-2">{item.based_on.join(', ')}</span>
+              {t('discovery.becauseYouLike')} <span className="text-ink-2">{item.based_on.join(', ')}</span>
             </p>
           )}
         </div>
@@ -321,9 +329,9 @@ function RecommendationCard({
               {item.vibe}
             </span>
           )}
-          {(item.tags ?? []).slice(0, 2).map((t) => (
-            <span key={t} className="rounded-[2px] border border-hairline px-2 py-0.5 text-[11px] text-ink-3">
-              {t}
+          {(item.tags ?? []).slice(0, 2).map((tag) => (
+            <span key={tag} className="rounded-[2px] border border-hairline px-2 py-0.5 text-[11px] text-ink-3">
+              {tag}
             </span>
           ))}
         </div>
@@ -336,14 +344,14 @@ function RecommendationCard({
                 onClick={() => void onFeedback(item, 'consumed')}
                 className="rounded-sm border border-hairline px-2 py-1 text-ink-2 hover:bg-raised hover:text-ink"
               >
-                Erledigt
+                {t('discovery.done')}
               </button>
               <button
                 type="button"
                 onClick={() => void onFeedback(item, 'clear')}
                 className="rounded-sm border border-hairline px-2 py-1 text-ink-3 hover:bg-raised hover:text-ink"
               >
-                Entfernen
+                {t('discovery.remove')}
               </button>
             </>
           ) : (
@@ -357,21 +365,21 @@ function RecommendationCard({
                     : 'border-hairline text-ink-2 hover:bg-raised hover:text-ink'
                 }`}
               >
-                {isSaved ? 'Gemerkt' : 'Merken'}
+                {isSaved ? t('discovery.saved') : t('discovery.save')}
               </button>
               <button
                 type="button"
                 onClick={() => void onFeedback(item, 'consumed')}
                 className="rounded-sm border border-hairline px-2 py-1 text-ink-3 hover:bg-raised hover:text-ink"
               >
-                Kenn ich
+                {t('discovery.seen')}
               </button>
               <button
                 type="button"
                 onClick={() => void onFeedback(item, 'dismissed')}
                 className="rounded-sm border border-hairline px-2 py-1 text-ink-3 hover:bg-raised hover:text-ink"
               >
-                Weg
+                {t('discovery.dismiss')}
               </button>
             </>
           )}

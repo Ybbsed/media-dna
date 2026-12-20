@@ -3,6 +3,7 @@ import { Panel, PanelMessage } from '../components/Panel'
 import { Spinner } from '../components/Spinner'
 import { errorMessage, generateDna, getDnaHistory, getLatestDna } from '../lib/api'
 import { formatHours, formatInt, formatPercent, formatRelative } from '../lib/format'
+import { useI18n, type Lang } from '../lib/i18n'
 import { MEDIA_ORDER, mediaMeta } from '../lib/theme'
 import type { DnaHistoryEntry, DnaSnapshot, DnaWindowDays } from '../types/api'
 
@@ -12,9 +13,9 @@ const DNA_WINDOWS: ReadonlyArray<{ value: DnaWindowDays; label: string }> = [
   { value: 60, label: '60d' },
 ]
 
-function formatShortDate(iso: string): string {
+function formatShortDate(iso: string, lang: Lang): string {
   try {
-    return new Intl.DateTimeFormat('de-AT', {
+    return new Intl.DateTimeFormat(lang === 'en' ? 'en-US' : 'de-AT', {
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',
@@ -27,6 +28,7 @@ function formatShortDate(iso: string): string {
 }
 
 export default function MediaDnaPage() {
+  const { lang, t } = useI18n()
   const [snapshot, setSnapshot] = useState<DnaSnapshot | null>(null)
   const [history, setHistory] = useState<DnaHistoryEntry[]>([])
   const [windowDays, setWindowDays] = useState<DnaWindowDays>(30)
@@ -43,7 +45,12 @@ export default function MediaDnaPage() {
         getDnaHistory(6).catch(() => ({ snapshots: [] as DnaHistoryEntry[] })),
       ])
       setSnapshot(latestRes.snapshot)
-      if (latestRes.snapshot && (latestRes.snapshot.window_days === 14 || latestRes.snapshot.window_days === 30 || latestRes.snapshot.window_days === 60)) {
+      if (
+        latestRes.snapshot &&
+        (latestRes.snapshot.window_days === 14 ||
+          latestRes.snapshot.window_days === 30 ||
+          latestRes.snapshot.window_days === 60)
+      ) {
         setWindowDays(latestRes.snapshot.window_days)
       }
       setHistory(historyRes.snapshots)
@@ -78,7 +85,7 @@ export default function MediaDnaPage() {
       <div className="flex items-center justify-center py-24 text-sm text-ink-3">
         <span className="flex items-center gap-2.5">
           <Spinner />
-          Lade Media DNA …
+          {t('dna.loading')}
         </span>
       </div>
     )
@@ -90,24 +97,24 @@ export default function MediaDnaPage() {
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-hairline bg-surface px-5 py-3.5">
         <div className="min-w-0 space-y-0.5">
           <p className="text-xs font-medium text-ink">
-            {snapshot ? 'Aktueller DNA-Snapshot' : 'Noch keine Media DNA erstellt'}
+            {snapshot ? t('dna.currentSnapshot') : t('dna.noneYet')}
           </p>
           <p className="num text-xs text-ink-3">
             {snapshot ? (
               <>
-                Erstellt {formatRelative(snapshot.created_at)} ({formatShortDate(snapshot.created_at)}) · {snapshot.model} ·{' '}
-                {formatInt(snapshot.stats_summary.all_time_items)} Titel analysiert
+                {t('dna.created')} {formatRelative(snapshot.created_at)} ({formatShortDate(snapshot.created_at, lang)}) ·{' '}
+                {snapshot.model} · {formatInt(snapshot.stats_summary.all_time_items)} {t('dna.titlesAnalyzed')}
               </>
             ) : (
-              'Analysiert deine Games, Filme, Serien, Musik und YouTube-Videos (ohne Shorts).'
+              t('dna.emptySubtitle')
             )}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
-            <span className="text-xs text-ink-3">Phase:</span>
-            <div role="radiogroup" aria-label="Phasen-Zeitraum" className="flex rounded-sm border border-hairline p-0.5">
+            <span className="text-xs text-ink-3">{t('dna.phase')}</span>
+            <div role="radiogroup" aria-label={t('dna.phaseAria')} className="flex rounded-sm border border-hairline p-0.5">
               {DNA_WINDOWS.map((w) => {
                 const selected = w.value === windowDays
                 return (
@@ -138,10 +145,10 @@ export default function MediaDnaPage() {
             {generating ? (
               <>
                 <Spinner />
-                <span>Analysiere …</span>
+                <span>{t('dna.analyzing')}</span>
               </>
             ) : (
-              <span>{snapshot ? 'DNA neu generieren' : 'Erste Media DNA erstellen'}</span>
+              <span>{snapshot ? t('dna.regenerate') : t('dna.createFirst')}</span>
             )}
           </button>
         </div>
@@ -155,10 +162,9 @@ export default function MediaDnaPage() {
 
       {!snapshot ? (
         <div className="rounded-md border border-hairline bg-surface px-6 py-16 text-center">
-          <p className="text-base font-medium text-ink">Dein persönliches Medienprofil wartet</p>
+          <p className="text-base font-medium text-ink">{t('dna.heroEmptyTitle')}</p>
           <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-ink-2">
-            Gemini verdichtet deine gesamte Bibliothek (Langzeit-DNA) gegen deine letzten {windowDays} Tage, erkennt
-            Querverbindungen zwischen Medienarten und zeigt deine blinden Flecken.
+            {t('dna.heroEmptyPrefix')} {windowDays} {t('dna.heroEmptySuffix')}
           </p>
           <button
             type="button"
@@ -167,7 +173,7 @@ export default function MediaDnaPage() {
             className="mt-6 inline-flex items-center gap-2 rounded-sm bg-accent px-4 py-2 text-xs font-medium text-ink hover:opacity-90 disabled:opacity-60"
           >
             {generating ? <Spinner /> : null}
-            <span>{generating ? 'Analysiere Daten …' : 'Erste Media DNA erstellen'}</span>
+            <span>{generating ? t('dna.analyzingData') : t('dna.createFirst')}</span>
           </button>
         </div>
       ) : (
@@ -178,6 +184,7 @@ export default function MediaDnaPage() {
 }
 
 function SnapshotContent({ snapshot, history }: { snapshot: DnaSnapshot; history: DnaHistoryEntry[] }) {
+  const { lang, t, mediaLabel } = useI18n()
   const { profile, stats_summary: stats } = snapshot
 
   const mediaHours = MEDIA_ORDER.filter((m) => m !== 'youtube_short')
@@ -191,7 +198,7 @@ function SnapshotContent({ snapshot, history }: { snapshot: DnaSnapshot; history
         <span className="absolute inset-y-0 left-0 w-1 bg-accent" aria-hidden />
         <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0 flex-1 space-y-3">
-            <p className="num text-[11px] uppercase tracking-[0.16em] text-ink-3">Media-Archetyp</p>
+            <p className="num text-[11px] uppercase tracking-[0.16em] text-ink-3">{t('dna.archetype')}</p>
             <div>
               <h2 className="text-2xl font-semibold tracking-tight text-ink md:text-3xl">
                 {profile.archetype.title}
@@ -217,7 +224,7 @@ function SnapshotContent({ snapshot, history }: { snapshot: DnaSnapshot; history
           {/* Kompakte Datenbasis rechts */}
           {mediaHours.length > 0 && (
             <div className="w-full shrink-0 rounded-sm border border-hairline bg-raised/50 p-4 lg:w-64">
-              <p className="text-[11px] uppercase tracking-[0.12em] text-ink-3">Datenbasis (All-Time)</p>
+              <p className="text-[11px] uppercase tracking-[0.12em] text-ink-3">{t('dna.dataBasis')}</p>
               <ul className="mt-3 space-y-2">
                 {mediaHours.map(({ type, hours }) => {
                   const meta = mediaMeta(type)
@@ -225,7 +232,7 @@ function SnapshotContent({ snapshot, history }: { snapshot: DnaSnapshot; history
                     <li key={type} className="flex items-center justify-between text-xs">
                       <span className="flex items-center gap-2 text-ink-2">
                         <span className="size-2 rounded-full" style={{ backgroundColor: meta.color }} aria-hidden />
-                        {meta.label}
+                        {mediaLabel(type)}
                       </span>
                       <span className="num text-ink">{formatHours(hours)}</span>
                     </li>
@@ -233,8 +240,8 @@ function SnapshotContent({ snapshot, history }: { snapshot: DnaSnapshot; history
                 })}
               </ul>
               <div className="mt-3 border-t border-hairline pt-2.5 text-[11px] text-ink-3">
-                <span className="num">{formatInt(stats.phase_items)}</span> Titel in den letzten{' '}
-                <span className="num">{snapshot.window_days}</span> Tagen
+                <span className="num">{formatInt(stats.phase_items)}</span> {t('dna.titlesInLast')}{' '}
+                <span className="num">{snapshot.window_days}</span> {t('dna.daysSuffix')}
               </div>
             </div>
           )}
@@ -242,9 +249,9 @@ function SnapshotContent({ snapshot, history }: { snapshot: DnaSnapshot; history
       </section>
 
       {/* Core Pillars */}
-      <Panel title="DNA-Säulen" note={`${profile.core_pillars.length} Kernmuster`}>
+      <Panel title={t('dna.pillarsTitle')} note={`${profile.core_pillars.length} ${t('dna.corePatterns')}`}>
         {profile.core_pillars.length === 0 ? (
-          <PanelMessage>Keine Säulen im Snapshot vorhanden.</PanelMessage>
+          <PanelMessage>{t('dna.noPillars')}</PanelMessage>
         ) : (
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {profile.core_pillars.map((pillar) => {
@@ -285,8 +292,8 @@ function SnapshotContent({ snapshot, history }: { snapshot: DnaSnapshot; history
 
       {/* Aktuelle Phase */}
       <Panel
-        title="Aktuelle Phase"
-        note={`Letzte ${profile.current_phase.window_days || snapshot.window_days} Tage vs. Langzeit-DNA`}
+        title={t('dna.currentPhaseTitle')}
+        note={`${t('dna.lastDaysVsLongTermPrefix')} ${profile.current_phase.window_days || snapshot.window_days} ${t('dna.lastDaysVsLongTermSuffix')}`}
       >
         <div className="space-y-4">
           <div>
@@ -298,15 +305,15 @@ function SnapshotContent({ snapshot, history }: { snapshot: DnaSnapshot; history
             <div className="rounded-sm border border-hairline bg-raised/40 p-4">
               <p className="flex items-center gap-2 text-xs font-medium text-ink">
                 <span className="size-2 rounded-full bg-[#10B981]" aria-hidden />
-                Im Aufwind
+                {t('dna.rising')}
               </p>
               <ul className="mt-2.5 flex flex-wrap gap-1.5">
-                {profile.current_phase.rising_themes.map((t) => (
+                {profile.current_phase.rising_themes.map((theme) => (
                   <li
-                    key={t}
+                    key={theme}
                     className="rounded-sm border border-[#10B981]/30 bg-[#10B981]/10 px-2.5 py-1 text-xs text-ink"
                   >
-                    {t}
+                    {theme}
                   </li>
                 ))}
               </ul>
@@ -315,15 +322,15 @@ function SnapshotContent({ snapshot, history }: { snapshot: DnaSnapshot; history
             <div className="rounded-sm border border-hairline bg-raised/40 p-4">
               <p className="flex items-center gap-2 text-xs font-medium text-ink-2">
                 <span className="size-2 rounded-full bg-ink-3" aria-hidden />
-                Rückläufig
+                {t('dna.fading')}
               </p>
               <ul className="mt-2.5 flex flex-wrap gap-1.5">
-                {profile.current_phase.fading_themes.map((t) => (
+                {profile.current_phase.fading_themes.map((theme) => (
                   <li
-                    key={t}
+                    key={theme}
                     className="rounded-sm border border-hairline bg-surface px-2.5 py-1 text-xs text-ink-3"
                   >
-                    {t}
+                    {theme}
                   </li>
                 ))}
               </ul>
@@ -332,10 +339,10 @@ function SnapshotContent({ snapshot, history }: { snapshot: DnaSnapshot; history
         </div>
       </Panel>
 
-      {/* Cross-Media-Brücken */}
-      <Panel title="Cross-Media-Brücken" note="Was deine Medienarten verbindet">
+      {/* Cross-Media-Bruecken */}
+      <Panel title={t('dna.bridgesTitle')} note={t('dna.bridgesNote')}>
         {profile.cross_media_bridges.length === 0 ? (
-          <PanelMessage>Keine Cross-Media-Brücken erkannt.</PanelMessage>
+          <PanelMessage>{t('dna.noBridges')}</PanelMessage>
         ) : (
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
             {profile.cross_media_bridges.map((bridge) => (
@@ -360,7 +367,7 @@ function SnapshotContent({ snapshot, history }: { snapshot: DnaSnapshot; history
                           style={{ backgroundColor: meta.color }}
                           aria-hidden
                         />
-                        <span className="shrink-0 text-[11px] text-ink-3">{meta.label}</span>
+                        <span className="shrink-0 text-[11px] text-ink-3">{mediaLabel(c.media_type)}</span>
                         <span className="truncate text-ink">{c.title}</span>
                       </li>
                     )
@@ -373,18 +380,18 @@ function SnapshotContent({ snapshot, history }: { snapshot: DnaSnapshot; history
       </Panel>
 
       {/* Nutzungsmuster */}
-      <Panel title="Nutzungsmuster & Blinde Flecken">
+      <Panel title={t('dna.patternsTitle')}>
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
           <div className="rounded-sm border border-hairline bg-raised/40 p-4">
-            <p className="text-[11px] uppercase tracking-[0.12em] text-ink-3">Abschluss-Stil</p>
+            <p className="text-[11px] uppercase tracking-[0.12em] text-ink-3">{t('dna.completionStyle')}</p>
             <p className="mt-2 text-xs leading-relaxed text-ink-2">{profile.behavioral_patterns.completion_style}</p>
           </div>
           <div className="rounded-sm border border-hairline bg-raised/40 p-4">
-            <p className="text-[11px] uppercase tracking-[0.12em] text-ink-3">Binge vs. Graze</p>
+            <p className="text-[11px] uppercase tracking-[0.12em] text-ink-3">{t('dna.bingeVsGraze')}</p>
             <p className="mt-2 text-xs leading-relaxed text-ink-2">{profile.behavioral_patterns.binge_vs_graze}</p>
           </div>
           <div className="rounded-sm border border-hairline bg-raised/40 p-4">
-            <p className="text-[11px] uppercase tracking-[0.12em] text-ink-3">Blinde Flecken</p>
+            <p className="text-[11px] uppercase tracking-[0.12em] text-ink-3">{t('dna.blindSpots')}</p>
             <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-ink-2">
               {profile.behavioral_patterns.blind_spots.map((spot) => (
                 <li key={spot} className="flex items-start gap-2">
@@ -399,7 +406,7 @@ function SnapshotContent({ snapshot, history }: { snapshot: DnaSnapshot; history
 
       {/* Verlauf (nur anzeigen, wenn mehr als 1 Snapshot existiert) */}
       {history.length > 1 && (
-        <Panel title="Bisherige Snapshots" note={`Letzte ${history.length}`}>
+        <Panel title={t('dna.historyTitle')} note={`${t('dna.lastPrefix')} ${history.length}`}>
           <ul className="divide-y divide-hairline text-xs">
             {history.map((h) => (
               <li key={h.id} className="flex items-center justify-between gap-4 py-2 first:pt-0 last:pb-0">
@@ -407,7 +414,7 @@ function SnapshotContent({ snapshot, history }: { snapshot: DnaSnapshot; history
                   <span className="text-ink">{h.archetype_title}</span>
                   <span className="num ml-2 text-ink-3">({h.window_days}d · {h.model})</span>
                 </div>
-                <span className="num shrink-0 text-ink-3">{formatShortDate(h.created_at)}</span>
+                <span className="num shrink-0 text-ink-3">{formatShortDate(h.created_at, lang)}</span>
               </li>
             ))}
           </ul>

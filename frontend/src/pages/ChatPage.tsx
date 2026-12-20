@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Spinner } from '../components/Spinner'
 import { errorMessage, sendChatMessage } from '../lib/api'
+import { useI18n, type Lang } from '../lib/i18n'
 import type { ChatToolTrace, ChatTurnPayload } from '../types/api'
 
 interface UiMessage {
@@ -11,13 +12,22 @@ interface UiMessage {
   model?: string
 }
 
-const STARTER_PROMPTS: readonly string[] = [
-  'Wie viele Stunden habe ich 2026 insgesamt gezockt und welches Spiel war Nr. 1?',
-  'Empfiehl mir 5 Songs, die perfekt zu meinem aktuellen Hörverhalten passen.',
-  'Was waren meine Top 5 Artists der letzten 30 Tage?',
-  'Welcher Film passt heute Abend zu meiner aktuellen Phase?',
-  'An welchem Tag in diesem Jahr war mein Medienkonsum am höchsten?',
-]
+const STARTER_PROMPTS: Record<Lang, readonly string[]> = {
+  de: [
+    'Wie viele Stunden habe ich 2026 insgesamt gezockt und welches Spiel war Nr. 1?',
+    'Empfiehl mir 5 Songs, die perfekt zu meinem aktuellen Hörverhalten passen.',
+    'Was waren meine Top 5 Artists der letzten 30 Tage?',
+    'Welcher Film passt heute Abend zu meiner aktuellen Phase?',
+    'An welchem Tag in diesem Jahr war mein Medienkonsum am höchsten?',
+  ],
+  en: [
+    'How many hours did I play games in 2026 and what was my #1 game?',
+    'Recommend 5 songs that fit my current listening habits.',
+    'Who were my top 5 artists over the last 30 days?',
+    'Which movie fits my current media phase tonight?',
+    'On which day this year was my media consumption the highest?',
+  ],
+}
 
 function renderInlineBold(text: string): ReactNode[] {
   const parts = text.split(/(\*\*[^*]+\*\*)/g)
@@ -55,6 +65,7 @@ function FormattedAnswer({ text }: { text: string }) {
 }
 
 export default function ChatPage() {
+  const { lang, t } = useI18n()
   const [messages, setMessages] = useState<UiMessage[]>([])
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
@@ -116,9 +127,7 @@ export default function ChatPage() {
       <div className="flex items-center justify-between gap-3 rounded-md border border-hairline bg-surface px-5 py-3">
         <div>
           <p className="text-sm font-medium text-ink">YannickGPT</p>
-          <p className="text-xs text-ink-3">
-            Gemini greift schreibgeschützt per SQL auf Games, Filme, Serien, Musik, YouTube & Discord zu.
-          </p>
+          <p className="text-xs text-ink-3">{t('chat.subtitle')}</p>
         </div>
         {messages.length > 0 && (
           <button
@@ -130,7 +139,7 @@ export default function ChatPage() {
             }}
             className="rounded-sm border border-hairline px-2.5 py-1 text-xs text-ink-2 hover:bg-raised hover:text-ink"
           >
-            Chat leeren
+            {t('chat.clear')}
           </button>
         )}
       </div>
@@ -139,9 +148,9 @@ export default function ChatPage() {
       <div className="flex-1 space-y-4 overflow-y-auto rounded-md border border-hairline bg-surface p-5">
         {messages.length === 0 ? (
           <div className="py-10 text-center">
-            <p className="text-sm font-medium text-ink">Stell eine Frage zu deinen Statistiken oder lass dir was empfehlen</p>
+            <p className="text-sm font-medium text-ink">{t('chat.emptyHeading')}</p>
             <div className="mx-auto mt-5 flex max-w-2xl flex-wrap justify-center gap-2">
-              {STARTER_PROMPTS.map((prompt) => (
+              {STARTER_PROMPTS[lang].map((prompt) => (
                 <button
                   key={prompt}
                   type="button"
@@ -168,16 +177,17 @@ export default function ChatPage() {
                 {m.role === 'model' && m.tools && m.tools.length > 0 && (
                   <details className="mt-3 border-t border-hairline/70 pt-2 text-[11px] text-ink-3">
                     <summary className="cursor-pointer select-none hover:text-ink-2">
-                      {m.tools.length} {m.tools.length === 1 ? 'Datenbank-Abfrage' : 'Datenbank-Abfragen'} ausgeführt
+                      {m.tools.length} {m.tools.length === 1 ? t('chat.dbQuerySingle') : t('chat.dbQueryPlural')}{' '}
+                      {t('chat.executed')}
                     </summary>
                     <ul className="mt-2 space-y-1.5">
-                      {m.tools.map((t, i) => (
+                      {m.tools.map((tool, i) => (
                         <li key={i} className="rounded-sm bg-surface p-2">
                           <p className="text-ink-2">
-                            {t.purpose}
-                            {t.row_count != null ? ` (${t.row_count} Zeilen)` : ''}
+                            {tool.purpose}
+                            {tool.row_count != null ? ` (${tool.row_count} ${t('chat.rows')})` : ''}
                           </p>
-                          {t.sql && <code className="mt-1 block overflow-x-auto text-[10px] text-ink-3">{t.sql}</code>}
+                          {tool.sql && <code className="mt-1 block overflow-x-auto text-[10px] text-ink-3">{tool.sql}</code>}
                         </li>
                       ))}
                     </ul>
@@ -191,7 +201,7 @@ export default function ChatPage() {
         {sending && (
           <div className="flex items-center gap-2.5 text-xs text-ink-3">
             <Spinner />
-            <span>Frage Daten ab & formuliere Antwort …</span>
+            <span>{t('chat.thinking')}</span>
           </div>
         )}
         <div ref={bottomRef} />
@@ -209,7 +219,7 @@ export default function ChatPage() {
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={onKeyDown}
           disabled={sending}
-          placeholder="Frag z. B. „Wie viele Stunden habe ich im Dezember Musik gehört?“ (Enter zum Senden)"
+          placeholder={t('chat.placeholder')}
           className="min-w-0 flex-1 resize-none rounded-sm border border-hairline bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-3 focus:border-ink-3 focus:outline-none"
         />
         <button
@@ -218,7 +228,7 @@ export default function ChatPage() {
           onClick={() => void send(input)}
           className="h-10 shrink-0 rounded-sm bg-accent px-4 text-xs font-medium text-ink hover:opacity-90 disabled:opacity-50"
         >
-          Senden
+          {t('chat.send')}
         </button>
       </div>
     </div>

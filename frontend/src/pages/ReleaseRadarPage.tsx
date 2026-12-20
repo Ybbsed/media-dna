@@ -3,31 +3,35 @@ import { Panel, PanelMessage } from '../components/Panel'
 import { Spinner } from '../components/Spinner'
 import { errorMessage, getRadar } from '../lib/api'
 import { formatRelative } from '../lib/format'
+import { useI18n, type Lang, type TranslationKey } from '../lib/i18n'
 import { mediaMeta } from '../lib/theme'
 import type { RadarItem, RadarResponse } from '../types/api'
 
 type RadarFilter = 'all' | 'series' | 'movie' | 'music' | 'game'
 
-function formatDateDE(iso: string | null, fallback?: string): string {
+function formatDateLocale(iso: string | null, lang: Lang, fallback?: string): string {
   if (!iso) return fallback || 'TBA'
   const [y, m, d] = iso.slice(0, 10).split('-')
-  return y && m && d ? `${d}.${m}.${y}` : iso
+  if (!y || !m || !d) return iso
+  return lang === 'en' ? `${y}-${m}-${d}` : `${d}.${m}.${y}`
 }
 
-function countdownLabel(iso: string | null): string | null {
+function countdownLabel(iso: string | null, t: (k: TranslationKey) => string): string | null {
   if (!iso) return null
   const target = new Date(`${iso.slice(0, 10)}T00:00:00`).getTime()
   const now = new Date()
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
   const diffDays = Math.round((target - today) / 86_400_000)
-  if (diffDays === 0) return 'Heute'
-  if (diffDays === 1) return 'Morgen'
-  if (diffDays > 1) return `in ${diffDays} Tagen`
-  if (diffDays === -1) return 'Gestern'
-  return `vor ${Math.abs(diffDays)} Tagen`
+  if (diffDays === 0) return t('radar.today')
+  if (diffDays === 1) return t('radar.tomorrow')
+  if (diffDays > 1) return `${t('radar.inDaysPrefix')} ${diffDays} ${t('radar.inDaysSuffix')}`
+  if (diffDays === -1) return t('radar.yesterday')
+  const agoPre = t('radar.agoDaysPrefix')
+  return `${agoPre ? `${agoPre} ` : ''}${Math.abs(diffDays)} ${t('radar.agoDaysSuffix')}`
 }
 
 export default function ReleaseRadarPage() {
+  const { t, mediaLabel } = useI18n()
   const [data, setData] = useState<RadarResponse | null>(null)
   const [filter, setFilter] = useState<RadarFilter>('all')
   const [loading, setLoading] = useState(true)
@@ -58,7 +62,7 @@ export default function ReleaseRadarPage() {
       <div className="flex items-center justify-center py-24 text-sm text-ink-3">
         <span className="flex items-center gap-2.5">
           <Spinner />
-          Prüfe TMDB, Steam & ListenBrainz …
+          {t('radar.loading')}
         </span>
       </div>
     )
@@ -71,20 +75,20 @@ export default function ReleaseRadarPage() {
 
   const counts = data?.counts ?? { total: 0, series: 0, movie: 0, music: 0, game: 0 }
 
+  const filterButtons: ReadonlyArray<readonly [RadarFilter, string]> = [
+    ['all', `${t('radar.all')} (${counts.total})`],
+    ['series', `${mediaLabel('series')} (${counts.series})`],
+    ['movie', `${mediaLabel('movie')} (${counts.movie})`],
+    ['music', `${mediaLabel('music')} (${counts.music})`],
+    ['game', `${mediaLabel('game')} (${counts.game})`],
+  ]
+
   return (
     <div className="mx-auto max-w-6xl space-y-5">
       {/* Kopfzeile */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-hairline bg-surface px-5 py-3.5">
         <div className="flex flex-wrap items-center gap-1.5">
-          {(
-            [
-              ['all', `Alle (${counts.total})`],
-              ['series', `Serien (${counts.series})`],
-              ['movie', `Filme (${counts.movie})`],
-              ['music', `Musik (${counts.music})`],
-              ['game', `Games (${counts.game})`],
-            ] as const
-          ).map(([val, label]) => (
+          {filterButtons.map(([val, label]) => (
             <button
               key={val}
               type="button"
@@ -102,7 +106,9 @@ export default function ReleaseRadarPage() {
 
         <div className="flex items-center gap-3">
           {data?.updated_at && (
-            <span className="num text-xs text-ink-3">Stand {formatRelative(data.updated_at)}</span>
+            <span className="num text-xs text-ink-3">
+              {t('radar.updated')} {formatRelative(data.updated_at)}
+            </span>
           )}
           <button
             type="button"
@@ -111,7 +117,7 @@ export default function ReleaseRadarPage() {
             className="inline-flex items-center gap-2 rounded-sm border border-hairline px-3 py-1.5 text-xs text-ink hover:bg-raised disabled:opacity-60"
           >
             {refreshing ? <Spinner /> : null}
-            <span>{refreshing ? 'Prüfe …' : 'Aktualisieren'}</span>
+            <span>{refreshing ? t('radar.checking') : t('radar.refresh')}</span>
           </button>
         </div>
       </div>
@@ -122,22 +128,22 @@ export default function ReleaseRadarPage() {
 
       {items.length === 0 ? (
         <Panel title="Release Radar">
-          <PanelMessage>Für diesen Filter stehen aktuell keine Releases an.</PanelMessage>
+          <PanelMessage>{t('radar.empty')}</PanelMessage>
         </Panel>
       ) : (
         <div className="space-y-5">
           {upcoming.length > 0 && (
-            <Panel title="Demnächst" note={`${upcoming.length} mit festem Datum`}>
+            <Panel title={t('radar.upcomingTitle')} note={`${upcoming.length} ${t('radar.withFixedDate')}`}>
               <RadarList items={upcoming} />
             </Panel>
           )}
           {recent.length > 0 && (
-            <Panel title="Kürzlich erschienen" note={`${recent.length} Releases`}>
+            <Panel title={t('radar.recentTitle')} note={`${recent.length} ${t('radar.releases')}`}>
               <RadarList items={recent} />
             </Panel>
           )}
           {tba.length > 0 && (
-            <Panel title="Angekündigt & Steam Coming Soon" note={`${tba.length} ohne festes Datum`}>
+            <Panel title={t('radar.tbaTitle')} note={`${tba.length} ${t('radar.withoutFixedDate')}`}>
               <RadarList items={tba} />
             </Panel>
           )}
@@ -158,9 +164,10 @@ function RadarList({ items }: { items: RadarItem[] }) {
 }
 
 function RadarRow({ item }: { item: RadarItem }) {
+  const { lang, t } = useI18n()
   const [failed, setFailed] = useState(false)
   const meta = mediaMeta(item.media_type)
-  const cd = countdownLabel(item.release_date)
+  const cd = countdownLabel(item.release_date, t)
 
   return (
     <li className="flex items-center gap-4 py-3 first:pt-0 last:pb-0">
@@ -193,7 +200,7 @@ function RadarRow({ item }: { item: RadarItem }) {
           </span>
           {item.genre_match && (
             <span className="rounded-[2px] border border-accent/50 bg-accent/10 px-1.5 py-0.5 text-[10px] text-ink">
-              Genre-Match
+              {t('radar.genreMatch')}
             </span>
           )}
         </div>
@@ -210,7 +217,7 @@ function RadarRow({ item }: { item: RadarItem }) {
       </div>
 
       <div className="num shrink-0 text-right text-xs">
-        <p className="text-ink">{formatDateDE(item.release_date, item.display_date)}</p>
+        <p className="text-ink">{formatDateLocale(item.release_date, lang, item.display_date)}</p>
         {cd && <p className="text-ink-3">{cd}</p>}
       </div>
     </li>
