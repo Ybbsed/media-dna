@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ipaddress
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -25,7 +26,7 @@ def _require_local(request: Request) -> None:
     host = urlsplit("//" + (request.headers.get("host") or "")).hostname
     if host not in _LOCAL_HOSTS:
         raise HTTPException(status_code=403, detail="Ungültiger Host-Header.")
-    origin = request.headers.get("origin")
+    origin = request.headers.get("origin") or request.headers.get("referer")
     if origin and urlsplit(origin).hostname not in _LOCAL_HOSTS:
         raise HTTPException(status_code=403, detail="Ungültige Origin.")
 
@@ -79,7 +80,7 @@ GROUPS: tuple[GroupDef, ...] = (
     GroupDef(
         "regal", "Regal (Buecher, Hoerbuecher & Manga)", "Lokale Regal-Instanz fuer Hoerbuch-, E-Book- und Manga-Fortschritt (inkl. KOReader).", True,
         (
-            FieldDef("REGAL_URL", "Regal Server-URL", "text", "Lokale Adresse deiner Regal-Instanz.", "http://127.0.0.1:8765"),
+            FieldDef("REGAL_URL", "Regal Server-URL", "url", "Lokale Adresse deiner Regal-Instanz.", "http://127.0.0.1:8765"),
         ),
     ),
     GroupDef(
@@ -245,16 +246,27 @@ def _validate(field: FieldDef, raw: str) -> str:
         elif field.key == "STEAM_ID_64":
             if not (v.isdigit() and len(v) == 17):
                 raise ValueError
+        elif field.key == "APP_HOST":
+            if v not in _LOCAL_HOSTS:
+                raise ValueError
         elif field.kind == "url":
             parts = urlsplit(v)
             if parts.scheme not in ("http", "https") or not parts.netloc:
                 raise ValueError
+            if field.key == "REGAL_URL":
+                h = (parts.hostname or "").lower()
+                if h not in _LOCAL_HOSTS:
+                    ip = ipaddress.ip_address(h)
+                    if not (ip.is_loopback or ip.is_private):
+                        raise ValueError
     except ValueError:
         hints = {
             "APP_PORT": "Zahl zwischen 1 und 65535",
             "BACKUP_KEEP_COUNT": "ganze Zahl ab 1",
             "VOD_MIN_PROGRESS_PERCENT": "Zahl zwischen 0 und 100",
             "STEAM_ID_64": "genau 17 Ziffern",
+            "APP_HOST": "127.0.0.1, localhost oder ::1",
+            "REGAL_URL": "lokale/LAN-URL (localhost oder private IP)",
         }
         hint = hints.get(field.key, "gültige URL mit http:// oder https://")
         raise HTTPException(status_code=422, detail=f"{field.label}: erwartet {hint}.") from None

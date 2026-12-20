@@ -1,12 +1,16 @@
 from __future__ import annotations
 
 import logging
+import os
+from urllib.parse import urlsplit
 from contextlib import asynccontextmanager
 from typing import AsyncIterator
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.api.discord import router as discord_router
@@ -112,8 +116,18 @@ async def _scheduled_youtube_enrich() -> None:
         logger.warning("YouTube Auto-Enrich Fehler: %s", exc)
 
 
+_LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
+_TOKEN_INGEST_PATHS = {"/api/ingest/youtube", "/api/ingest/twitch"}
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    settings = get_settings()
+    if settings.app_host not in _LOCAL_HOSTS and os.getenv("MEDIA_DNA_ALLOW_NONLOCAL") != "1":
+        raise RuntimeError(
+            f"Unsicherer APP_HOST={settings.app_host!r}. Media DNA ist fuer Localhost gedacht "
+            "(fuer bewusste Freigabe MEDIA_DNA_ALLOW_NONLOCAL=1 setzen)."
+        )
     init_db()
     with db_session() as conn:
         ensure_default_collectors(conn)
@@ -154,6 +168,37 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+class LocalApiGuardMiddleware:
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope.get("type") == "http" and scope.get("path", "").startswith("/api/"):
+            allow_nonlocal = os.getenv("MEDIA_DNA_ALLOW_NONLOCAL") == "1"
+            client = scope.get("client")
+            client_host = client[0] if client else ""
+            if not allow_nonlocal and client_host not in _LOCAL_HOSTS:
+                resp = JSONResponse({"detail": "API ist nur lokal erreichbar."}, status_code=403)
+                await resp(scope, receive, send)
+                return
+            method = scope.get("method", "").upper()
+            path = scope.get("path", "")
+            if method in {"POST", "PUT", "PATCH", "DELETE"} and path not in _TOKEN_INGEST_PATHS:
+                headers = {
+                    k.decode("latin-1").lower(): v.decode("latin-1")
+                    for k, v in scope.get("headers", [])
+                }
+                src = headers.get("origin") or headers.get("referer")
+                if src and urlsplit(src).hostname not in _LOCAL_HOSTS:
+                    resp = JSONResponse({"detail": "Cross-Origin-Anfrage blockiert."}, status_code=403)
+                    await resp(scope, receive, send)
+                    return
+        await self.app(scope, receive, send)
+
+
+app.add_middleware(LocalApiGuardMiddleware)
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "::1", "[::1]"])
 
 app.include_router(stats_router)
 app.include_router(ingest_router)

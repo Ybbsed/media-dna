@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import html
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import HTMLResponse, RedirectResponse
 
@@ -17,6 +18,8 @@ router = APIRouter(prefix="/api/auth/spotify", tags=["spotify-auth"])
 
 def _result_html(title: str, body: str, ok: bool) -> str:
     accent = "#10B981" if ok else "#A4133C"
+    title = html.escape(title)
+    body = html.escape(body)
     return f"""<!doctype html>
 <html lang="de">
 <head>

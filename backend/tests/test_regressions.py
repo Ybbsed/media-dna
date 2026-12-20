@@ -55,7 +55,7 @@ def test_takeout_assumed_duration_does_not_count_as_watched(db, monkeypatch):
     def send(watched, started):
         p = YouTubeIngestPayload(video_id="abcdefghijk", title="V", channel="K", watched_seconds=watched,
                                  duration_seconds=300, started_at=started, ended_at=started)
-        ing.ingest_youtube_event(p, x_local_token=None)
+        ing.ingest_youtube_event(p, x_local_token="changeme-local-token")
 
     send(15, "2026-12-01T10:00:00Z")
     with db() as conn:

@@ -10,9 +10,10 @@ import threading
 import time
 import unicodedata
 import httpx
-from fastapi import APIRouter, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel
 
+from app.api.settings import _require_local
 from app.collectors.base import make_event_hash
 from app.collectors.youtube_import import import_youtube_takeout
 from app.config import get_settings
@@ -70,10 +71,9 @@ def _parse_iso(ts: str | None) -> datetime | None:
 
 
 def _verify_ingest_token(x_local_token: str | None) -> None:
-    settings = get_settings()
-    if settings.local_ingest_token and settings.local_ingest_token != "changeme-local-token":
-        if not secrets.compare_digest((x_local_token or "").encode(), settings.local_ingest_token.encode()):
-            raise HTTPException(status_code=401, detail="Ungueltiger X-Local-Token Header.")
+    token = (get_settings().local_ingest_token or "").strip()
+    if not token or not secrets.compare_digest((x_local_token or "").encode(), token.encode()):
+        raise HTTPException(status_code=401, detail="Ungueltiger X-Local-Token Header.")
 
 
 def get_youtube_live_now() -> LiveNowInfo | None:
@@ -436,7 +436,7 @@ def ingest_twitch_event(
     return YouTubeIngestResponse(status="accepted", media_item_id=item_id, event_inserted=inserted)
 
 
-@router.post("/youtube/takeout", response_model=TakeoutImportResponse)
+@router.post("/youtube/takeout", response_model=TakeoutImportResponse, dependencies=[Depends(_require_local)])
 def trigger_takeout_import() -> TakeoutImportResponse:
     try:
         return import_youtube_takeout()

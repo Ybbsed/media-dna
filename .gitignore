@@ -32,3 +32,4 @@ dist/
 .idea/
 Thumbs.db
 .DS_Store
+*.lnk
