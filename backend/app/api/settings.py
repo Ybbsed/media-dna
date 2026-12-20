@@ -73,6 +73,7 @@ GROUPS: tuple[GroupDef, ...] = (
         (
             FieldDef("STEAM_API_KEY", "Steam Web API Key", "secret", "Erstellen unter steamcommunity.com/dev/apikey.", "32 Zeichen"),
             FieldDef("STEAM_ID_64", "SteamID64", "text", "17-stellige Zahl deines Profils.", "76561198000000000"),
+            FieldDef("STEAM_IGNORED_APPIDS", "Ignorierte Steam App-IDs", "text", "Kommagetrennte App-IDs f?r Tools/Overlays (z. B. Crosshair X, Wallpaper Engine), die nicht gez?hlt werden sollen.", "1366800, 431960"),
         ),
     ),
     GroupDef(

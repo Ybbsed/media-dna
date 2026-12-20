@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     # Phase 1: Steam
     steam_api_key: str = ""
     steam_id_64: str = ""
+    steam_ignored_appids: str = ""
 
     # Phase 2: ynoTV & TMDB
     ynotv_db_path: str = r"%APPDATA%\com.ynotv.app\ynotv.db"
