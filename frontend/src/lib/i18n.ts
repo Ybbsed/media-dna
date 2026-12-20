@@ -15,7 +15,7 @@ let currentLang: Lang = (() => {
   } catch {
     // ignore storage errors
   }
-  return 'de'
+  return 'en'
 })()
 
 export function getLang(): Lang {

@@ -1,43 +1,43 @@
-# Media DNA – Architektur & Konventionen
+# Media DNA - Architecture & Conventions
 
-## 1. Projektziel
-Lokales Windows-Dashboard für Cross-Media-Statistiken (**Steam**, **ynoTV**, **Spotify**, **ListenBrainz**, **YouTube**, **Twitch**, **Regal** und **Discord**-Datenpakete), ergänzt um ein KI-gestütztes Geschmacksprofil („Media DNA“), Empfehlungen (Discovery), Release-Radar, Jahres-/Perioden-Review und einen datenbankgestützten KI-Chat.
+## 1. Goal
+Local Windows cross-media analytics dashboard (**Steam**, **ynoTV**, **Spotify**, **ListenBrainz**, **YouTube**, **Twitch**, **Regal**, and **Discord** data packages), paired with an AI taste profile ("Media DNA"), recommendations (Discovery), release radar, period reviews, and a database-backed AI chat.
 
-## 2. Tech-Stack
-- **Backend:** Python 3.11+, FastAPI, SQLite (WAL-Modus, `sqlite3` + gekapseltes Repository), Pydantic v2 / `pydantic-settings`, `httpx` (u. a. für externe APIs und die Gemini REST API), `APScheduler`.
-- **Frontend:** Vite, React 18+, TypeScript (strict), Tailwind CSS, Apache ECharts (`echarts`), mehrsprachig (DE/EN) mit umschaltbaren Skins.
-- **Browser-Extension:** Chromium/Brave Manifest V3 (`extension/background.js`, `content.js`, `twitch.js`, `popup.*`, `options.*`) für YouTube- und Twitch-Watchtime inkl. Live-Now-Status.
-- **Auslieferung:** `frontend/dist` wird produktiv direkt von FastAPI ausgeliefert; im Dev-Modus läuft Vite (`localhost:5173`) mit Proxy auf `http://127.0.0.1:8000`.
+## 2. Tech Stack
+- **Backend:** Python 3.11+, FastAPI, SQLite (WAL mode, `sqlite3` + encapsulated repository), Pydantic v2 / `pydantic-settings`, `httpx` (including external APIs and the Gemini REST API), `APScheduler`.
+- **Frontend:** Vite, React 18+, TypeScript (strict), Tailwind CSS, Apache ECharts (`echarts`), bilingual (EN/DE, defaulting to EN) with switchable skins.
+- **Browser Extension:** Chromium/Brave Manifest V3 (`extension/background.js`, `content.js`, `twitch.js`, `popup.*`, `options.*`) for YouTube and Twitch watch time plus live-now status.
+- **Delivery:** `frontend/dist` is served directly by FastAPI in production; in dev mode Vite (`localhost:5173`) proxies to `http://127.0.0.1:8000`.
 
-## 3. Datenquellen & Collectors
-Alle periodischen Datenquellen erben von `BaseCollector` (`backend/app/collectors/base.py`) und liefern normalisierte `NormalizedMediaItem`- und `NormalizedEvent`-Objekte:
-- **Steam (`steam.py`):** Bibliothek, Spielzeiten, Achievements & IGDB-Anreicherung.
-- **ynoTV (`ynotv_db.py`, `ynotv_ipc.py`):** Read-Only-Import der lokalen SQLite-Datenbank (`YNOTV_DB_PATH`, `?mode=ro`) + separater Worker-Thread für die `mpv` Named Pipe (`YNOTV_PIPE_PREFIX`) mit Live-Status & TMDB-Anreicherung.
-- **Musik (`spotify.py`, `listenbrainz.py`):** Spotify OAuth + Auto-Scrobble-Worker sowie ListenBrainz-Backfill/Live-Worker mit Cross-Source-Deduplizierung (±5 Min.).
-- **YouTube & Twitch (`api/ingest.py`, `youtube_import.py`, `youtube_enrich.py`):** Live-Ingest über die Browser-Extension (`X-Local-Token`), Google-Takeout-Import und optionales YouTube-Data-API-Enrichment.
-- **Regal (`regal.py`):** Abruf von E-Book-, Hörbuch- und Manga-Fortschritten (inkl. KOReader) über `/api/state` einer lokalen/LAN-[Regal](https://github.com/Ybbsed/regal)-Instanz.
-- **Discord (`api/discord.py`, `discord_import.py`):** Import lokaler Discord-Datenpakete (`.zip`) in eigene Tabellen (`discord_channels`, `discord_messages`, `discord_activity_events`, `discord_meta`).
+## 3. Data Sources & Collectors
+All periodic collectors inherit from `BaseCollector` (`backend/app/collectors/base.py`) and emit normalized `NormalizedMediaItem` and `NormalizedEvent` records:
+- **Steam (`steam.py`):** Library, play time, achievements, and IGDB enrichment.
+- **ynoTV (`ynotv_db.py`, `ynotv_ipc.py`):** Read-only import of the local SQLite DB (`YNOTV_DB_PATH`, `?mode=ro`) plus a background worker for the `mpv` named pipe (`YNOTV_PIPE_PREFIX`) with live status and TMDB enrichment.
+- **Music (`spotify.py`, `listenbrainz.py`):** Spotify OAuth + auto-scrobble worker and ListenBrainz backfill/live worker with cross-source deduplication (+/-5 min).
+- **YouTube & Twitch (`api/ingest.py`, `youtube_import.py`, `youtube_enrich.py`):** Live ingest via the browser extension (`X-Local-Token`), Google Takeout import, and optional YouTube Data API enrichment.
+- **Regal (`regal.py`):** Fetches e-book, audiobook, and manga progress (including KOReader) from `/api/state` on a local/LAN [Regal](https://github.com/Ybbsed/regal) instance.
+- **Discord (`api/discord.py`, `discord_import.py`):** Imports local Discord data packages (`.zip`) into dedicated tables (`discord_channels`, `discord_messages`, `discord_activity_events`, `discord_meta`).
 
-## 4. Strikte Architektur-Regeln
-1. **Contract First:** Alle API-Payloads richten sich nach den Pydantic-Modellen in `backend/app/schemas/models.py` und dem generierten FastAPI-OpenAPI-Schema (`/docs`).
-2. **Deduplizierung:**
-   - `media_items` sind eindeutig über `(source, external_id)`.
-   - `consumption_events` sind eindeutig über `event_hash` (SHA-256).
-3. **Windows-Spezifika:**
-   - Die ynoTV-SQLite-DB wird **ausschließlich** im Read-Only-Modus (`?mode=ro`) gelesen.
-   - Die ynoTV-`mpv`-Named-Pipe läuft entkoppelt im Hintergrund-Thread mit Reconnect-Backoff.
-4. **KI-Features (Gemini REST API):**
-   - **Media DNA & Discovery (`dna_engine.py`, `discovery_engine.py`):** Structured-Output-Prompts auf Basis der lokalen Historie und Feedback-Listen (`already_consumed`, `dismissed_or_seen`, `saved`), gefolgt von Metadaten-/Cover-Anreicherung über Steam, TMDB, Deezer und YouTube.
-   - **KI-Chat (`chat_engine.py`):** Function-Calling gegen `_run_readonly_sql` im SQLite-Read-Only-Modus (`?mode=ro`) mit `sqlite3.set_authorizer`, der nur Leseaktionen erlaubt und `collector_state` (OAuth-Tokens) strikt sperrt.
+## 4. Core Architecture Rules
+1. **Contract First:** API payloads follow the Pydantic models in `backend/app/schemas/models.py` and the FastAPI OpenAPI schema (`/docs`).
+2. **Deduplication:**
+   - `media_items` are unique on `(source, external_id)`.
+   - `consumption_events` are unique on `event_hash` (SHA-256).
+3. **Windows Specifics:**
+   - The ynoTV SQLite DB is read **exclusively** in read-only mode (`?mode=ro`).
+   - The ynoTV `mpv` named pipe runs in a separate worker thread with reconnect backoff.
+4. **AI Features (Gemini REST API):**
+   - **Media DNA & Discovery (`dna_engine.py`, `discovery_engine.py`):** Structured-output prompts grounded in local history and feedback lists (`already_consumed`, `dismissed_or_seen`, `saved`), followed by metadata/cover enrichment via Steam, TMDB, Deezer, and YouTube.
+   - **AI Chat (`chat_engine.py`):** Function calling against `_run_readonly_sql` in SQLite read-only mode (`?mode=ro`) with `sqlite3.set_authorizer` allowing reads only and blocking `collector_state` (OAuth tokens).
 
-## 5. Sicherheitsmodell
-- **Localhost-only:** Der Server startet nur mit Loopback-`APP_HOST` (`127.0.0.1`, `localhost`, `::1`), sofern nicht explizit `MEDIA_DNA_ALLOW_NONLOCAL=1` gesetzt ist.
-- **DNS-Rebinding & CSRF:** `TrustedHostMiddleware` + `LocalApiGuardMiddleware` prüfen `Host`-Header, Client-IP sowie `Origin`/`Referer` bei mutierenden `/api/*`-Anfragen.
-- **Extension-Ingest:** `/api/ingest/youtube` und `/api/ingest/twitch` verlangen zwingend einen gültigen `X-Local-Token`-Header (`LOCAL_INGEST_TOKEN`).
-- **Import- & URL-Grenzen:** Discord-Imports sind auf `.zip`-Dateien im `data/`-Ordner bzw. 512 MB Upload-Größe begrenzt; `REGAL_URL` erlaubt nur Localhost oder private LAN-IPs (ohne Redirects).
+## 5. Security Model
+- **Localhost-only:** Startup rejects non-loopback `APP_HOST` bindings (`127.0.0.1`, `localhost`, `::1`) unless `MEDIA_DNA_ALLOW_NONLOCAL=1` is explicitly set.
+- **DNS Rebinding & CSRF:** `TrustedHostMiddleware` + `LocalApiGuardMiddleware` validate `Host`, client IP, and `Origin`/`Referer` on mutating `/api/*` requests.
+- **Extension Ingest:** `/api/ingest/youtube` and `/api/ingest/twitch` require a valid `X-Local-Token` header (`LOCAL_INGEST_TOKEN`).
+- **Import & URL Bounds:** Discord imports are restricted to `.zip` files inside `data/` (512 MB upload cap); `REGAL_URL` allows only localhost or private LAN IPs (no redirects).
 
-## 6. UI- & Design-Richtlinien (Frontend)
-- **Ästhetik:** Ruhiger, funktionaler Editorial-Dark-Mode (Standard-Theme) mit umschaltbaren Skins.
-- **Standard-Farbpalette:** Canvas `#111113`, Oberflächen `#1A1A1D`, Hover `#232328`, Rahmen `#2C2C33`, Text `#F3F3F5` / `#A1A1AA` / `#71717A`, Akzent `#A4133C` (Crimson).
-- **Typografie:** Klare Sans-Serif + Monospace (`tabular-nums`) für KPIs, Zeiten und Prozentwerte.
-- **Ansichten:** `Overview`, `Media DNA`, `Discovery`, `Chat`, `Review`, `Discord`, `Release Radar`, `Settings` + Live-Now-Indikator & Sync-Drawer im Header.
+## 6. Frontend UI & Design Guidelines
+- **Aesthetic:** Calm, functional editorial dark mode (default theme) with switchable skins.
+- **Default Palette:** Canvas `#111113`, surfaces `#1A1A1D`, hover `#232328`, hairline `#2C2C33`, text `#F3F3F5` / `#A1A1AA` / `#71717A`, accent `#A4133C` (crimson).
+- **Typography:** Clean sans-serif + monospace (`tabular-nums`) for KPIs, durations, and percentages.
+- **Views:** `Overview`, `Media DNA`, `Discovery`, `Chat`, `Review`, `Discord`, `Release Radar`, `Settings` + live-now indicator and sync drawer in the header.
