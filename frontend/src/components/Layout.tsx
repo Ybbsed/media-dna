@@ -56,7 +56,7 @@ interface LayoutProps {
 function BrandMark() {
   return (
     <span
-      className="flex size-7 shrink-0 items-center justify-center rounded-sm border border-accent/40 bg-accent/15 text-accent"
+      className="dna-brand-mark flex size-7 shrink-0 items-center justify-center rounded-sm border border-accent/40 bg-accent/15 text-accent transition-shadow"
       aria-hidden
     >
       <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
@@ -96,13 +96,13 @@ export function Layout(props: LayoutProps) {
       {/* Desktop Sidebar */}
       <aside className="dna-sidebar relative z-20 hidden w-60 shrink-0 flex-col md:flex">
         <div className="flex h-16 items-center justify-between gap-2 border-b border-hairline/70 px-5">
-          <div className="flex items-center gap-2.5">
+          <a href={hrefFor('overview')} className="dna-brand-link flex items-center gap-2.5">
             <BrandMark />
             <div className="leading-tight">
               <span className="block text-[14px] font-semibold tracking-tight text-ink">Media DNA</span>
               <span className="num block text-[10px] text-ink-3">{skin.name}</span>
             </div>
-          </div>
+          </a>
         </div>
 
         <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4" aria-label={t('nav.aria')}>

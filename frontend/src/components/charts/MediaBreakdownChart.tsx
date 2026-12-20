@@ -17,7 +17,7 @@ export function MediaBreakdownChart({ data }: { data: MediaTypeBreakdown[] }) {
     const axis = makeAxisLabel(skin)
     const tip = makeTooltipBase(skin)
     const sorted = [...data].sort((a, b) => a.hours - b.hours)
-    const barRadius = skin.id === 'telemetry' ? 1 : 99
+    const barRadius = (skin.id === 'telemetry' || skin.id === 'eink' || skin.id === 'amber') ? 1 : 99
 
     return {
       aria: { enabled: true },

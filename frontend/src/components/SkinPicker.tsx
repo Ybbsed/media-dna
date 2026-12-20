@@ -26,6 +26,12 @@ export function SkinPicker({ align = 'right' }: { align?: 'left' | 'right' }) {
     }
   }, [open])
 
+  const pickRandomSkin = () => {
+    const others = SKINS.filter((s) => s.id !== skinId)
+    const next = others[Math.floor(Math.random() * others.length)]
+    if (next) setSkin(next.id)
+  }
+
   return (
     <div ref={rootRef} className="relative">
       <button
@@ -53,51 +59,64 @@ export function SkinPicker({ align = 'right' }: { align?: 'left' | 'right' }) {
         <div
           role="dialog"
           aria-label={t('skin.title')}
-          className={`pop-in absolute top-11 z-50 w-[336px] max-w-[calc(100vw-2rem)] rounded-md border border-hairline bg-surface p-4 shadow-2xl ${
+          className={`pop-in absolute top-11 z-50 w-[440px] max-w-[calc(100vw-2rem)] rounded-md border border-hairline bg-surface p-4 shadow-2xl ${
             align === 'right' ? 'right-0' : 'left-0'
           }`}
         >
-          <div className="mb-3 flex items-baseline justify-between gap-2">
+          <div className="mb-3 flex items-center justify-between gap-2">
             <div>
               <p className="text-xs font-semibold tracking-tight text-ink">{t('skin.title')}</p>
               <p className="text-[11px] text-ink-3">{t('skin.subtitle')}</p>
             </div>
-            <span className="num rounded-sm border border-hairline bg-raised px-1.5 py-0.5 text-[10px] text-ink-2">
-              {SKINS.length}
-            </span>
+            <button
+              type="button"
+              onClick={pickRandomSkin}
+              className="inline-flex items-center gap-1.5 rounded-sm border border-hairline bg-canvas/80 px-2.5 py-1 text-[11px] font-medium text-ink-2 transition-colors hover:border-accent/60 hover:bg-raised hover:text-ink"
+            >
+              <span aria-hidden>🎲</span>
+              <span>{t('skin.random')}</span>
+            </button>
           </div>
 
-          <div className="grid grid-cols-1 gap-1.5">
+          <div className="grid max-h-[340px] grid-cols-1 gap-1.5 overflow-y-auto pr-0.5 sm:grid-cols-2">
             {SKINS.map((item) => {
               const selected = item.id === skinId
+              const badgeLabel =
+                item.badge === 'light'
+                  ? t('skin.lightTag')
+                  : item.badge === 'whimsy'
+                    ? t('skin.whimsyTag')
+                    : item.badge === 'retro'
+                      ? t('skin.retroTag')
+                      : null
+
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => setSkin(item.id)}
-                  className={`flex items-center justify-between gap-3 rounded-sm border px-3 py-2 text-left transition-all ${
+                  className={`flex flex-col justify-between gap-2 rounded-sm border px-2.5 py-2 text-left transition-all ${
                     selected
                       ? 'border-accent bg-raised text-ink'
                       : 'border-hairline/70 bg-canvas/50 text-ink-2 hover:border-ink-3/50 hover:bg-raised/60 hover:text-ink'
                   }`}
                 >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <span className="truncate text-xs font-medium text-ink">{item.name}</span>
-                      {item.mode === 'light' && (
-                        <span className="rounded-[3px] border border-hairline bg-surface px-1 py-0.2 text-[9px] uppercase tracking-wider text-ink-3">
-                          {t('skin.lightTag')}
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-0.5 truncate text-[11px] text-ink-3">{item.tagline[lang]}</p>
+                  <div className="flex items-start justify-between gap-1.5">
+                    <span className="truncate text-xs font-medium text-ink">{item.name}</span>
+                    {badgeLabel && (
+                      <span className="shrink-0 rounded-[3px] border border-hairline bg-surface px-1 py-0.2 text-[9px] uppercase tracking-wider text-ink-3">
+                        {badgeLabel}
+                      </span>
+                    )}
                   </div>
 
-                  <span className="flex shrink-0 items-center gap-1" aria-hidden>
+                  <p className="truncate text-[11px] text-ink-3">{item.tagline[lang]}</p>
+
+                  <span className="flex items-center gap-1" aria-hidden>
                     {item.swatches.map((hex, idx) => (
                       <span
                         key={`${item.id}-${idx}`}
-                        className="size-3 rounded-full border border-black/25"
+                        className="h-2 flex-1 rounded-full border border-black/15"
                         style={{ backgroundColor: hex }}
                       />
                     ))}
