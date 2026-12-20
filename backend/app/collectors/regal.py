@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import ipaddress
 from datetime import datetime, timezone
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -9,6 +11,28 @@ from app.collectors.base import BaseCollector, make_event_hash
 from app.config import get_settings
 from app.db.repository import utc_now_iso
 from app.schemas.models import NormalizedEvent, NormalizedMediaItem
+
+_LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
+
+
+def _validate_regal_url(raw: str) -> str:
+    url = raw.strip().rstrip("/")
+    parts = urlsplit(url)
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        raise ValueError(f"Ungueltige REGAL_URL: {url!r}")
+    host = parts.hostname.lower()
+    if host not in _LOCAL_HOSTS:
+        try:
+            ip = ipaddress.ip_address(host)
+        except ValueError as exc:
+            raise ValueError(
+                f"REGAL_URL muss auf localhost oder eine private LAN-IP zeigen: {url!r}"
+            ) from exc
+        if not (ip.is_loopback or (ip.is_private and not ip.is_link_local)):
+            raise ValueError(
+                f"REGAL_URL muss auf localhost oder eine private LAN-IP zeigen: {url!r}"
+            )
+    return url
 
 
 def _ms_to_iso(raw: Any) -> str:
@@ -38,11 +62,12 @@ class RegalCollector(BaseCollector):
     name = "regal"
 
     async def fetch(self) -> tuple[list[NormalizedMediaItem], list[NormalizedEvent]]:
-        base_url = get_settings().regal_url.strip().rstrip("/")
-        if not base_url:
+        raw_url = get_settings().regal_url.strip()
+        if not raw_url:
             return [], []
+        base_url = _validate_regal_url(raw_url)
 
-        async with httpx.AsyncClient(timeout=15.0) as client:
+        async with httpx.AsyncClient(timeout=15.0, follow_redirects=False) as client:
             resp = await client.get(f"{base_url}/api/state")
             resp.raise_for_status()
             data = resp.json()

@@ -1,17 +1,19 @@
 # Media DNA
 
-Lokales Windows-Tool für Cross-Media-Statistiken (Steam, ynoTV/IPTV/Stremio, Spotify, ListenBrainz, YouTube) mit Dashboard, KI-gestütztem Geschmacksprofil („Media DNA“) und Empfehlungen. Alle Daten bleiben lokal in einer SQLite-Datenbank.
+Lokales Windows-Dashboard für Cross-Media-Statistiken (**Steam**, **ynoTV/IPTV**, **Spotify**, **ListenBrainz**, **YouTube**, **Twitch**, **Regal** und **Discord**-Datenpakete) mit KI-gestütztem Geschmacksprofil („Media DNA“), Empfehlungen, Release-Radar und Daten-Chat.
 
-> Status: persönliches Projekt, aktuell auf Windows ausgelegt (ynoTV-Anbindung nutzt eine Named Pipe, `pywin32`).
+Alle gesammelten Daten werden lokal in einer SQLite-Datenbank gespeichert; optionale Collectors und KI-Funktionen (Media DNA, Discovery, Chat) greifen bei Konfiguration auf externe APIs (u. a. Steam, TMDB, Spotify, ListenBrainz, IGDB, YouTube und Google Gemini) zu.
+
+> Status: persönliches Projekt, aktuell auf Windows ausgelegt (die ynoTV-Anbindung nutzt eine Windows Named Pipe via `pywin32`).
 
 ## Bestandteile
 
 | Ordner | Inhalt |
 | --- | --- |
-| `backend/` | FastAPI-Backend, Collectors, SQLite-Repository, Scheduler |
+| `backend/` | FastAPI-Backend, Collectors, SQLite-Repository, Scheduler & KI-Services |
 | `frontend/` | React + TypeScript + Vite Dashboard (wird nach dem Build vom Backend ausgeliefert) |
-| `extension/` | Chromium-Erweiterung (Manifest V3), die YouTube-Watchtime lokal ans Backend sendet |
-| `docs/` | Architektur und API-Verträge |
+| `extension/` | Chromium-Erweiterung (Manifest V3), die YouTube- & Twitch-Watchtime lokal ans Backend sendet |
+| `docs/` | Architektur und Konventionen |
 
 ## Installation
 
@@ -41,7 +43,7 @@ Beim ersten Start öffnet Media DNA einen Einrichtungsassistenten im Browser. Er
 - Geheime Werte (API-Keys, Secrets) werden nach dem Speichern nie wieder angezeigt, sondern nur maskiert.
 - Host, Port, Datenbank-Pfad und mpv-Pipe greifen erst nach einem Neustart.
 - Wer lieber von Hand arbeitet: `.env.example` nach `.env` kopieren und ausfüllen.
-- Die Einstellungs-API (`/api/settings`) antwortet nur auf Anfragen vom eigenen Rechner.
+- Das Backend akzeptiert standardmäßig nur lokale Anfragen (`127.0.0.1` / `localhost` / `::1`) inkl. Host- und Origin-Prüfung.
 
 ### Spotify
 
@@ -52,11 +54,11 @@ Beim ersten Start öffnet Media DNA einen Einrichtungsassistenten im Browser. Er
 
 Hinweis: Je nach Spotify-Richtlinien kann die API `403` liefern, wenn die App im Entwicklermodus läuft und dein Account nicht in der User-Verwaltung der App eingetragen ist.
 
-### YouTube-Erweiterung (Brave, Chrome, Chromium)
+### Browser-Erweiterung für YouTube & Twitch (Brave, Chrome, Chromium)
 
 1. `brave://extensions` (Chrome: `chrome://extensions`) öffnen und den Entwicklermodus aktivieren.
 2. „Entpackte Erweiterung laden“ und den Ordner `extension/` wählen.
-3. In den Optionen der Erweiterung (öffnen sich nach der Installation automatisch) den Token einfügen, den Media DNA unter Einstellungen → Allgemein & Pfade anzeigt.
+3. In den Optionen der Erweiterung (öffnen sich nach der Installation automatisch) exakt denselben `LOCAL_INGEST_TOKEN` eintragen, der unter Einstellungen → Allgemein & Pfade gespeichert ist.
 
 Die Erweiterung ist auf `http://127.0.0.1:8000` festgelegt. Bei einem anderen Port müssen `host_permissions` in `extension/manifest.json` und `API_URL` in `extension/background.js` angepasst werden.
 
@@ -68,7 +70,20 @@ Die Erweiterung ist auf `http://127.0.0.1:8000` festgelegt. Bei einem anderen Po
 cd frontend; npm run dev
 ```
 
-## Datenschutz
+## Datenschutz & Sicherheit
 
 - Datenbank, Backups und Logs liegen unter `data/` und sind per `.gitignore` ausgeschlossen. Die Datenbank enthält auch OAuth-Tokens (z. B. Spotify) und darf nicht geteilt werden.
-- Das Backend lauscht standardmäßig nur auf `127.0.0.1`.
+- Optionale KI-Features (**Media DNA**, **Discovery**, **Chat**) senden aggregierte Medien-Metadaten bzw. Abfrageergebnisse an die **Google Gemini API**, sobald ein `GEMINI_API_KEY` eingetragen ist. Der SQL-Chat-Authorizer blockiert dabei strikt den Zugriff auf `collector_state` (OAuth-Tokens).
+- Das Backend lauscht standardmäßig nur auf `127.0.0.1` und schützt alle API-Routen gegen DNS-Rebinding und Cross-Origin-Zugriffe. Details stehen in [SECURITY.md](SECURITY.md).
+
+## Integrationen & Credits
+
+- **[ynoTV](https://github.com/tbeezy/ynotv)** – Open-Source IPTV- & VOD-Player (Read-Only-SQLite- & `mpv`-Named-Pipe-Anbindung)
+- **[Regal](https://github.com/Ybbsed/regal)** – Selbst gehosteter Server für E-Books, Hörbücher & Mangas (inkl. KOReader-Sync)
+- **[ListenBrainz](https://listenbrainz.org/)** & **[MusicBrainz](https://musicbrainz.org/)** – Musik-Scrobbling, Tags & Cover Art Archive
+- **[TMDB](https://www.themoviedb.org/)** – Film- und Serien-Metadaten *(This product uses the TMDB API but is not endorsed or certified by TMDB.)*
+- Weitere angebundene APIs: [Steam Web API](https://steamcommunity.com/dev), [Spotify Web API](https://developer.spotify.com/), [IGDB](https://www.igdb.com/), [Deezer API](https://developers.deezer.com/), [YouTube Data API](https://developers.google.com/youtube/v3) & [Google Gemini API](https://ai.google.dev/)
+
+## Lizenz
+
+Veröffentlicht unter der [MIT License](LICENSE).
