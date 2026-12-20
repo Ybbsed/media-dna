@@ -141,6 +141,8 @@ def _build_digest(conn: sqlite3.Connection, phase_days: int = 30) -> dict[str, A
         genre_weights: Counter[str] = Counter()
         music_artists: Counter[str] = Counter()
         yt_channels: Counter[str] = Counter()
+        twitch_streamers: Counter[str] = Counter()
+        twitch_categories: Counter[str] = Counter()
         buckets: dict[str, list[dict[str, Any]]] = {
             "game": [],
             "movie": [],
@@ -148,13 +150,13 @@ def _build_digest(conn: sqlite3.Connection, phase_days: int = 30) -> dict[str, A
             "music": [],
             "youtube": [],
             "live_tv": [],
+            "twitch": [],
         }
 
         for r in rows:
             mtype = str(r["media_type"])
             sec = int(r["total_sec"] or 0)
             meta = json.loads(r["metadata_json"] or "{}")
-            # Bei Steam All-Time auch Gesamtspielzeit beruecksichtigen
             if mtype == "game" and since_iso is None:
                 forever_sec = int(meta.get("playtime_forever_min") or 0) * 60
                 sec = max(sec, forever_sec)
@@ -175,6 +177,12 @@ def _build_digest(conn: sqlite3.Connection, phase_days: int = 30) -> dict[str, A
                 music_artists[creator] += hrs
             elif mtype == "youtube" and creator and creator != "Unknown Channel":
                 yt_channels[creator] += max(hrs, int(r["events"] or 1) * 0.2)
+            elif mtype == "twitch":
+                if creator:
+                    twitch_streamers[creator] += hrs
+                cat = str(meta.get("category") or (genres[0] if genres else "")).strip()
+                if cat:
+                    twitch_categories[cat] += hrs
 
             if mtype in buckets:
                 entry: dict[str, Any] = {
@@ -189,6 +197,8 @@ def _build_digest(conn: sqlite3.Connection, phase_days: int = 30) -> dict[str, A
                     entry["progress_pct"] = round(float(r["max_progress"]), 1)
                 if mtype == "game" and meta.get("achievement_percent") is not None:
                     entry["achievement_pct"] = meta.get("achievement_percent")
+                if mtype == "twitch" and meta.get("category"):
+                    entry["category"] = meta.get("category")
                 buckets[mtype].append(entry)
 
         top_items = {
@@ -199,6 +209,8 @@ def _build_digest(conn: sqlite3.Connection, phase_days: int = 30) -> dict[str, A
             "top_artists": [{"artist": a, "hours": round(h, 2)} for a, h in music_artists.most_common(15)],
             "top_youtube_channels": [{"channel": c, "score": round(s, 2)} for c, s in yt_channels.most_common(12)],
             "top_youtube_videos": sorted(buckets["youtube"], key=lambda x: (x["hours"], x["events"]), reverse=True)[:12],
+            "top_twitch_streamers": [{"streamer": s, "hours": round(h, 2)} for s, h in twitch_streamers.most_common(12)],
+            "top_twitch_categories": [{"category": c, "hours": round(h, 2)} for c, h in twitch_categories.most_common(10)],
         }
 
         return {
@@ -229,11 +241,11 @@ async def generate_dna_snapshot(phase_days: int = 30) -> dict[str, Any]:
 
     system_prompt = (
         "Du bist ein scharfsinniger Kultur- und Medienanalyst. "
-        "Analysiere die realen Konsumdaten (Games, Filme, Serien, Musik, YouTube) einer einzelnen Person "
+        "Analysiere die realen Konsumdaten (Games, Filme, Serien, Musik, YouTube, Twitch) einer einzelnen Person "
         "und erstelle eine präzise, ehrliche 'Media DNA' auf Deutsch.\n"
         "Regeln:\n"
-        "- Kein generisches Horoskop-Blabla, sondern konkrete Muster, die direkt aus den Titeln und Genres folgen.\n"
-        "- Nenne in 'evidence' und 'connections' ausschließlich echte Titel/Artists/Kanäle aus den gelieferten Daten.\n"
+        "- Kein generisches Horoskop-Blabla, sondern konkrete Muster, die direkt aus den Titeln, Streamern und Genres folgen.\n"
+        "- Nenne in 'evidence' und 'connections' ausschließlich echte Titel/Artists/Kanäle/Streamer aus den gelieferten Daten.\n"
         "- 'core_pillars': 4 bis 5 Säulen, 'weight' als Prozentzahl (Summe ca. 100).\n"
         "- 'cross_media_bridges': 3 bis 4 echte Querverbindungen über mindestens 2 verschiedene Medienarten hinweg.\n"
         "- Ton: direkt, intelligent, mit feiner Beobachtungsgabe – wie ein guter Freund, der deinen Geschmack durchschaut."

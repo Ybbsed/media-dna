@@ -36,34 +36,36 @@ export default function MediaDnaPage() {
   const [generating, setGenerating] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const loadInitial = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const [latestRes, historyRes] = await Promise.all([
-        getLatestDna(),
-        getDnaHistory(6).catch(() => ({ snapshots: [] as DnaHistoryEntry[] })),
-      ])
-      setSnapshot(latestRes.snapshot)
-      if (
-        latestRes.snapshot &&
-        (latestRes.snapshot.window_days === 14 ||
-          latestRes.snapshot.window_days === 30 ||
-          latestRes.snapshot.window_days === 60)
-      ) {
-        setWindowDays(latestRes.snapshot.window_days)
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      try {
+        const [latestRes, historyRes] = await Promise.all([
+          getLatestDna(),
+          getDnaHistory(6).catch(() => ({ snapshots: [] as DnaHistoryEntry[] })),
+        ])
+        if (cancelled) return
+        setSnapshot(latestRes.snapshot)
+        if (
+          latestRes.snapshot &&
+          (latestRes.snapshot.window_days === 14 ||
+            latestRes.snapshot.window_days === 30 ||
+            latestRes.snapshot.window_days === 60)
+        ) {
+          setWindowDays(latestRes.snapshot.window_days)
+        }
+        setHistory(historyRes.snapshots)
+        setError(null)
+      } catch (err) {
+        if (!cancelled) setError(errorMessage(err))
+      } finally {
+        if (!cancelled) setLoading(false)
       }
-      setHistory(historyRes.snapshots)
-    } catch (err) {
-      setError(errorMessage(err))
-    } finally {
-      setLoading(false)
+    })()
+    return () => {
+      cancelled = true
     }
   }, [])
-
-  useEffect(() => {
-    void loadInitial()
-  }, [loadInitial])
 
   const onGenerate = useCallback(async () => {
     setGenerating(true)

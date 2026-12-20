@@ -56,7 +56,7 @@ interface LayoutProps {
 
 function BrandMark() {
   const { skin } = useSkin()
-  const showEmoji = skin.badge !== 'clean' && skin.id !== 'eink'
+  const showEmoji = !skin.useWaveMark
   return (
     <span
       className="dna-brand-mark flex size-8 shrink-0 items-center justify-center rounded-sm border border-accent/40 bg-accent/15 text-accent transition-shadow"

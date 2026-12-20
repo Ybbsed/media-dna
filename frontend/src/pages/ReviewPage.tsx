@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Panel, PanelMessage } from '../components/Panel'
 import { Spinner } from '../components/Spinner'
 import { ActivityHeatmap } from '../components/charts/ActivityHeatmap'
@@ -13,6 +13,8 @@ type PeriodSelection = { kind: 'year'; year: number } | { kind: 'days'; days: Ra
 type MusicTab = 'songs' | 'artists'
 type ScreenTab = 'games' | 'series' | 'movies' | 'youtube'
 type ThumbVariant = 'music' | 'game' | 'poster'
+
+const CURRENT_YEAR = new Date().getFullYear()
 
 const WEEKDAYS_FULL: Record<Lang, readonly string[]> = {
   de: ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'],
@@ -37,12 +39,16 @@ function formatMonthLabel(ym: string, lang: Lang): string {
 
 export default function ReviewPage() {
   const { lang, t, mediaLabel } = useI18n()
-  const [period, setPeriod] = useState<PeriodSelection>({ kind: 'year', year: new Date().getFullYear() })
+  const [period, setPeriod] = useState<PeriodSelection>({ kind: 'year', year: CURRENT_YEAR })
   const [data, setData] = useState<ReviewResponse | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [reloadTick, setReloadTick] = useState(0)
+  const [loadedKey, setLoadedKey] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [musicTab, setMusicTab] = useState<MusicTab>('songs')
   const [screenTab, setScreenTab] = useState<ScreenTab>('games')
+
+  const reqKey = `${period.kind === 'year' ? `y:${period.year}` : `d:${period.days}`}:${reloadTick}`
+  const loading = loadedKey !== reqKey
 
   const quickRanges: ReadonlyArray<{ days: RangeDays; label: string }> = [
     { days: 30, label: '30d' },
@@ -50,36 +56,36 @@ export default function ReviewPage() {
     { days: 0, label: t('review.allTime') },
   ]
 
-  const load = useCallback(async (sel: PeriodSelection) => {
-    setLoading(true)
-    setError(null)
-    try {
-      const res = await getReview(sel.kind === 'year' ? { year: sel.year } : { days: sel.days })
-      setData(res)
-    } catch (err) {
-      setError(errorMessage(err))
-    } finally {
-      setLoading(false)
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      try {
+        const res = await getReview(period.kind === 'year' ? { year: period.year } : { days: period.days })
+        if (cancelled) return
+        setData(res)
+        setError(null)
+      } catch (err) {
+        if (!cancelled) setError(errorMessage(err))
+      } finally {
+        if (!cancelled) setLoadedKey(reqKey)
+      }
+    })()
+    return () => {
+      cancelled = true
     }
-  }, [])
+  }, [period, reqKey])
 
-  useEffect(() => {
-    void load(period)
-  }, [period, load])
-
-  useEffect(() => {
-    if (!data) return
+  const activeScreenTab: ScreenTab = (() => {
+    if (!data) return screenTab
     const counts: Record<ScreenTab, number> = {
       games: data.top_games.length,
       series: data.top_series.length,
       movies: data.top_movies.length,
       youtube: data.top_youtube_channels.length,
     }
-    if (counts[screenTab] === 0) {
-      const firstNonEmpty = (['games', 'series', 'movies', 'youtube'] as ScreenTab[]).find((k) => counts[k] > 0)
-      if (firstNonEmpty) setScreenTab(firstNonEmpty)
-    }
-  }, [data, screenTab])
+    if (counts[screenTab] > 0) return screenTab
+    return (['games', 'series', 'movies', 'youtube'] as ScreenTab[]).find((k) => counts[k] > 0) ?? screenTab
+  })()
 
   if (loading && !data) {
     return (
@@ -99,7 +105,7 @@ export default function ReviewPage() {
         <p className="mt-2 text-xs text-ink-3">{error}</p>
         <button
           type="button"
-          onClick={() => void load(period)}
+          onClick={() => setReloadTick((n) => n + 1)}
           className="mt-4 rounded-sm border border-hairline px-3 py-1.5 text-xs text-ink hover:bg-raised"
         >
           {t('review.retry')}
@@ -464,22 +470,22 @@ export default function ReviewPage() {
           title={t('review.gamesScreen')}
           note={
             <div className="flex flex-wrap rounded-sm border border-hairline p-0.5">
-              <TabPill active={screenTab === 'games'} onClick={() => setScreenTab('games')}>
+              <TabPill active={activeScreenTab === 'games'} onClick={() => setScreenTab('games')}>
                 {mediaLabel('game')}
               </TabPill>
-              <TabPill active={screenTab === 'series'} onClick={() => setScreenTab('series')}>
+              <TabPill active={activeScreenTab === 'series'} onClick={() => setScreenTab('series')}>
                 {mediaLabel('series')}
               </TabPill>
-              <TabPill active={screenTab === 'movies'} onClick={() => setScreenTab('movies')}>
+              <TabPill active={activeScreenTab === 'movies'} onClick={() => setScreenTab('movies')}>
                 {mediaLabel('movie')}
               </TabPill>
-              <TabPill active={screenTab === 'youtube'} onClick={() => setScreenTab('youtube')}>
+              <TabPill active={activeScreenTab === 'youtube'} onClick={() => setScreenTab('youtube')}>
                 {mediaLabel('youtube')}
               </TabPill>
             </div>
           }
         >
-          {screenTab === 'games' &&
+          {activeScreenTab === 'games' &&
             (data.top_games.length === 0 ? (
               <PanelMessage>{t('review.emptyGames')}</PanelMessage>
             ) : (
@@ -502,7 +508,7 @@ export default function ReviewPage() {
               </ol>
             ))}
 
-          {screenTab === 'series' &&
+          {activeScreenTab === 'series' &&
             (data.top_series.length === 0 ? (
               <PanelMessage>{t('review.emptySeries')}</PanelMessage>
             ) : (
@@ -523,7 +529,7 @@ export default function ReviewPage() {
               </ol>
             ))}
 
-          {screenTab === 'movies' &&
+          {activeScreenTab === 'movies' &&
             (data.top_movies.length === 0 ? (
               <PanelMessage>{t('review.emptyMovies')}</PanelMessage>
             ) : (
@@ -546,7 +552,7 @@ export default function ReviewPage() {
               </ol>
             ))}
 
-          {screenTab === 'youtube' &&
+          {activeScreenTab === 'youtube' &&
             (data.top_youtube_channels.length === 0 ? (
               <PanelMessage>{t('review.emptyYoutube')}</PanelMessage>
             ) : (

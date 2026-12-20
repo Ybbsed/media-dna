@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext } from 'react'
 
 export type SkinId =
   | 'stargazer'
@@ -37,7 +37,7 @@ export interface SkinDefinition {
   ornament?: string
   mode: 'dark' | 'light'
   sharp?: boolean
-  badge?: 'whimsy' | 'cozy' | 'retro' | 'light' | 'clean'
+  useWaveMark?: boolean
   tagline: { de: string; en: string }
   swatches: readonly [string, string, string, string]
   tokens: SkinTokens
@@ -50,7 +50,6 @@ export const SKINS: readonly SkinDefinition[] = [
     icon: '🌙',
     ornament: '✦',
     mode: 'dark',
-    badge: 'whimsy',
     tagline: {
       de: 'Sternbilder, Halbmond & Sternschnuppen',
       en: 'Constellations, crescent moon & shooting stars',
@@ -77,7 +76,6 @@ export const SKINS: readonly SkinDefinition[] = [
     icon: '🌿',
     ornament: '✿',
     mode: 'dark',
-    badge: 'cozy',
     tagline: {
       de: 'Waldmoos, Farn & goldene Glühwürmchen',
       en: 'Woodland moss, ferns & golden fireflies',
@@ -104,7 +102,6 @@ export const SKINS: readonly SkinDefinition[] = [
     icon: '🌸',
     ornament: '❀',
     mode: 'light',
-    badge: 'whimsy',
     tagline: {
       de: 'Schwebende Kirschblüten & warmes Creme',
       en: 'Drifting sakura petals & soft blush cream',
@@ -131,7 +128,6 @@ export const SKINS: readonly SkinDefinition[] = [
     icon: '🪼',
     ornament: '◌',
     mode: 'dark',
-    badge: 'whimsy',
     tagline: {
       de: 'Tiefsee-Lichtstrahlen, Bläschen & Quallen',
       en: 'Ocean sunbeams, bubbles & glowing jellyfish',
@@ -158,7 +154,6 @@ export const SKINS: readonly SkinDefinition[] = [
     icon: '☕',
     ornament: '◈',
     mode: 'dark',
-    badge: 'cozy',
     tagline: {
       de: 'Regentropfen, Lichterketten & Espresso',
       en: 'Window rain, fairy lights & warm espresso',
@@ -186,7 +181,6 @@ export const SKINS: readonly SkinDefinition[] = [
     ornament: '★',
     mode: 'dark',
     sharp: true,
-    badge: 'retro',
     tagline: {
       de: 'Synthwave-Horizont, Neon-Grid & Sterne',
       en: 'Synthwave horizon, neon grid & pixel stars',
@@ -213,7 +207,6 @@ export const SKINS: readonly SkinDefinition[] = [
     icon: '📓',
     ornament: '✎',
     mode: 'light',
-    badge: 'cozy',
     tagline: {
       de: 'Notizbuch-Raster, Randlinie & Papier-Karten',
       en: 'Dot-grid paper, margin line & tactile cards',
@@ -241,7 +234,6 @@ export const SKINS: readonly SkinDefinition[] = [
     ornament: '▸',
     mode: 'dark',
     sharp: true,
-    badge: 'retro',
     tagline: {
       de: 'Phosphor-Bernstein, Scanlines & Mono-Look',
       en: 'Phosphor amber, scanlines & mono terminal',
@@ -267,7 +259,7 @@ export const SKINS: readonly SkinDefinition[] = [
     name: 'Obsidian Studio',
     icon: '◆',
     mode: 'dark',
-    badge: 'clean',
+    useWaveMark: true,
     tagline: {
       de: 'Clean Dark · Ruhig & ohne Ablenkung',
       en: 'Clean dark · Focused & distraction-free',
@@ -294,7 +286,7 @@ export const SKINS: readonly SkinDefinition[] = [
     icon: '◻',
     mode: 'light',
     sharp: true,
-    badge: 'light',
+    useWaveMark: true,
     tagline: {
       de: 'KOReader-Vibe · Matt, scharf & puristisch',
       en: 'KOReader vibe · Matte, crisp & pure',
@@ -317,9 +309,9 @@ export const SKINS: readonly SkinDefinition[] = [
   },
 ]
 
-const SKIN_STORAGE_KEY = 'media_dna_skin'
-const DENSITY_STORAGE_KEY = 'media_dna_density'
-const AMBIENT_STORAGE_KEY = 'media_dna_ambient'
+export const SKIN_STORAGE_KEY = 'media_dna_skin'
+export const DENSITY_STORAGE_KEY = 'media_dna_density'
+export const AMBIENT_STORAGE_KEY = 'media_dna_ambient'
 
 const LEGACY_SKIN_MAP: Record<string, SkinId> = {
   aurora: 'stargazer',
@@ -331,11 +323,11 @@ const LEGACY_SKIN_MAP: Record<string, SkinId> = {
   telemetry: 'obsidian',
 }
 
-const SKIN_MAP: Record<SkinId, SkinDefinition> = Object.fromEntries(
+export const SKIN_MAP: Record<SkinId, SkinDefinition> = Object.fromEntries(
   SKINS.map((s) => [s.id, s]),
 ) as Record<SkinId, SkinDefinition>
 
-function readStoredSkin(): SkinId {
+export function readStoredSkin(): SkinId {
   try {
     const saved = window.localStorage.getItem(SKIN_STORAGE_KEY)
     if (saved) {
@@ -349,7 +341,7 @@ function readStoredSkin(): SkinId {
   return 'stargazer'
 }
 
-function readStoredDensity(): Density {
+export function readStoredDensity(): Density {
   try {
     const saved = window.localStorage.getItem(DENSITY_STORAGE_KEY)
     if (saved === 'compact' || saved === 'comfortable') return saved
@@ -359,7 +351,7 @@ function readStoredDensity(): Density {
   return 'comfortable'
 }
 
-function readStoredAmbient(): AmbientMode {
+export function readStoredAmbient(): AmbientMode {
   try {
     const saved = window.localStorage.getItem(AMBIENT_STORAGE_KEY)
     if (saved === 'calm' || saved === 'dynamic') return saved
@@ -369,7 +361,7 @@ function readStoredAmbient(): AmbientMode {
   return 'dynamic'
 }
 
-function applySkinToDom(skin: SkinDefinition, density: Density, ambient: AmbientMode) {
+export function applySkinToDom(skin: SkinDefinition, density: Density, ambient: AmbientMode): void {
   const root = document.documentElement
   root.dataset.skin = skin.id
   root.dataset.mode = skin.mode
@@ -389,7 +381,7 @@ function applySkinToDom(skin: SkinDefinition, density: Density, ambient: Ambient
   root.style.setProperty('--accent-soft', t.accentSoft)
 }
 
-interface SkinContextValue {
+export interface SkinContextValue {
   skin: SkinDefinition
   skinId: SkinId
   setSkin: (id: SkinId) => void
@@ -399,7 +391,7 @@ interface SkinContextValue {
   setAmbient: (a: AmbientMode) => void
 }
 
-const SkinContext = createContext<SkinContextValue>({
+export const SkinContext = createContext<SkinContextValue>({
   skin: SKIN_MAP.stargazer,
   skinId: 'stargazer',
   setSkin: () => {},
@@ -409,52 +401,6 @@ const SkinContext = createContext<SkinContextValue>({
   setAmbient: () => {},
 })
 
-export function SkinProvider({ children }: { children: ReactNode }) {
-  const [skinId, setSkinId] = useState<SkinId>(readStoredSkin)
-  const [density, setDensityState] = useState<Density>(readStoredDensity)
-  const [ambient, setAmbientState] = useState<AmbientMode>(readStoredAmbient)
-
-  const skin = SKIN_MAP[skinId] ?? SKIN_MAP.stargazer
-
-  useEffect(() => {
-    applySkinToDom(skin, density, ambient)
-  }, [skin, density, ambient])
-
-  const setSkin = useCallback((id: SkinId) => {
-    if (!(id in SKIN_MAP)) return
-    setSkinId(id)
-    try {
-      window.localStorage.setItem(SKIN_STORAGE_KEY, id)
-    } catch {
-      // ignore
-    }
-  }, [])
-
-  const setDensity = useCallback((d: Density) => {
-    setDensityState(d)
-    try {
-      window.localStorage.setItem(DENSITY_STORAGE_KEY, d)
-    } catch {
-      // ignore
-    }
-  }, [])
-
-  const setAmbient = useCallback((a: AmbientMode) => {
-    setAmbientState(a)
-    try {
-      window.localStorage.setItem(AMBIENT_STORAGE_KEY, a)
-    } catch {
-      // ignore
-    }
-  }, [])
-
-  return (
-    <SkinContext.Provider value={{ skin, skinId, setSkin, density, setDensity, ambient, setAmbient }}>
-      {children}
-    </SkinContext.Provider>
-  )
-}
-
-export function useSkin() {
+export function useSkin(): SkinContextValue {
   return useContext(SkinContext)
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { RecentItemStat } from '../types/api'
 import { deleteMediaItem, errorMessage, updateMediaItem } from '../lib/api'
 import { clampPercent, formatHoursAsDuration, formatInt, formatPercent, formatRelative } from '../lib/format'
@@ -62,7 +62,10 @@ function Cover({ item }: { item: RecentItemStat }) {
 
 export function RecentItems({ items, rangeDays = 0, onMutated }: RecentItemsProps) {
   const { t } = useI18n()
-  const [visibleCount, setVisibleCount] = useState(PAGE_STEP)
+  const [pageState, setPageState] = useState<{ items: RecentItemStat[]; count: number }>({
+    items,
+    count: PAGE_STEP,
+  })
   const [menuId, setMenuId] = useState<number | null>(null)
   const [editId, setEditId] = useState<number | null>(null)
   const [editMinutes, setEditMinutes] = useState('')
@@ -70,9 +73,7 @@ export function RecentItems({ items, rangeDays = 0, onMutated }: RecentItemsProp
   const [busyId, setBusyId] = useState<number | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
 
-  useEffect(() => {
-    setVisibleCount(PAGE_STEP)
-  }, [items])
+  const visibleCount = pageState.items === items ? pageState.count : PAGE_STEP
 
   if (items.length === 0) return <p className="py-6 text-sm text-ink-3">{t('recent.empty')}</p>
 
@@ -315,7 +316,7 @@ export function RecentItems({ items, rangeDays = 0, onMutated }: RecentItemsProp
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setVisibleCount((n) => n + PAGE_STEP)}
+              onClick={() => setPageState({ items, count: visibleCount + PAGE_STEP })}
               className="rounded-sm border border-hairline px-3 py-1.5 text-ink hover:bg-raised"
             >
               +{Math.min(PAGE_STEP, remaining)} {t('recent.more')}
@@ -323,7 +324,7 @@ export function RecentItems({ items, rangeDays = 0, onMutated }: RecentItemsProp
             {remaining > PAGE_STEP && (
               <button
                 type="button"
-                onClick={() => setVisibleCount(items.length)}
+                onClick={() => setPageState({ items, count: items.length })}
                 className="rounded-sm border border-hairline px-3 py-1.5 text-ink-2 hover:bg-raised hover:text-ink"
               >
                 {t('recent.showAll')}

@@ -72,19 +72,6 @@ export function SkinPicker({ align = 'right' }: { align?: 'left' | 'right' }) {
           <div className="grid max-h-[360px] grid-cols-1 gap-2 overflow-y-auto pr-0.5 sm:grid-cols-2">
             {SKINS.map((item) => {
               const selected = item.id === skinId
-              const badgeLabel =
-                item.badge === 'light'
-                  ? t('skin.lightTag')
-                  : item.badge === 'whimsy'
-                    ? t('skin.whimsyTag')
-                    : item.badge === 'retro'
-                      ? t('skin.retroTag')
-                      : item.badge === 'cozy'
-                        ? t('skin.cozyTag')
-                        : item.badge === 'clean'
-                          ? t('skin.cleanTag')
-                          : null
-
               return (
                 <button
                   key={item.id}
@@ -96,17 +83,10 @@ export function SkinPicker({ align = 'right' }: { align?: 'left' | 'right' }) {
                       : 'border-hairline/70 bg-canvas/55 text-ink-2 hover:border-ink-3/50 hover:bg-raised/65 hover:text-ink'
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-1.5">
-                    <span className="flex min-w-0 items-center gap-1.5">
-                      <span className="text-sm leading-none" aria-hidden>{item.icon}</span>
-                      <span className="truncate text-xs font-medium text-ink">{item.name}</span>
-                    </span>
-                    {badgeLabel && (
-                      <span className="shrink-0 rounded-[3px] border border-hairline bg-surface px-1 py-0.2 text-[9px] uppercase tracking-wider text-ink-3">
-                        {badgeLabel}
-                      </span>
-                    )}
-                  </div>
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <span className="text-sm leading-none" aria-hidden>{item.icon}</span>
+                    <span className="truncate text-xs font-medium text-ink">{item.name}</span>
+                  </span>
 
                   <p className="truncate text-[11px] text-ink-3">{item.tagline[lang]}</p>
 

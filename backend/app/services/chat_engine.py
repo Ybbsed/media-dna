@@ -22,11 +22,12 @@ FORBIDDEN_SQL_RE = re.compile(
 DB_SCHEMA_HINT = """
 Verfügbare SQLite-Tabellen (nur lesend mit SELECT abfragbar):
 1. media_items(id, media_type, source, external_id, title, creator, release_date, genres_json, tags_json, metadata_json, include_in_dna)
-   - media_type: 'game', 'movie', 'series', 'music', 'youtube', 'youtube_short', 'live_tv'
-   - source: 'steam', 'ynotv', 'stremio', 'spotify', 'listenbrainz', 'youtube'
-   - Hinweis: Bei Steam-Games steht die gesamte All-Time-Spielzeit (in Minuten) zusaetzlich in json_extract(metadata_json, '$.playtime_forever_min').
+  - media_type: 'game', 'movie', 'series', 'music', 'youtube', 'youtube_short', 'live_tv', 'twitch'
+  - source: 'steam', 'ynotv', 'stremio', 'spotify', 'listenbrainz', 'youtube', 'twitch'
+  - Hinweis Steam: Die gesamte All-Time-Spielzeit (in Minuten) steht zusätzlich in json_extract(metadata_json, '$.playtime_forever_min').
+  - Hinweis Twitch: Der Streamer-Name steht in creator, die gespielte Kategorie/Spiel in json_extract(metadata_json, '$.category').
 2. consumption_events(id, media_item_id, source, started_at, ended_at, duration_seconds, progress_percent, is_completed)
-   - started_at ist ISO-8601 UTC ('YYYY-MM-DDTHH:MM:SSZ'). Stunden = ROUND(SUM(duration_seconds) / 3600.0, 2).
+  - started_at ist ISO-8601 UTC ('YYYY-MM-DDTHH:MM:SSZ'). Stunden = ROUND(SUM(duration_seconds) / 3600.0, 2).
 3. discord_channels(channel_id, channel_name, channel_type, guild_id, guild_name, is_dm)
 4. discord_messages(message_id, channel_id, sent_at, word_count, char_count, attachment_count, has_link, preview)
 5. dna_snapshots(id, created_at, model, window_days, profile_json)
@@ -39,8 +40,8 @@ CHAT_TOOLS: list[dict[str, Any]] = [
                 "name": "query_database",
                 "description": (
                     "Führt eine schreibgeschützte SQLite-SELECT-Abfrage auf der lokalen Medien-Datenbank aus "
-                    "(Games, Filme, Serien, Musik, YouTube, Discord). Nutze dieses Tool für alle Zahlen, Stunden, "
-                    "Rankings, Zeiträume, Verläufe oder Fragen nach bestimmten Titeln/Artists/Kanälen."
+                    "(Games, Filme, Serien, Musik, YouTube, Twitch, Discord). Nutze dieses Tool für alle Zahlen, Stunden, "
+                    "Rankings, Zeiträume, Verläufe oder Fragen nach bestimmten Titeln/Artists/Kanälen/Streamern."
                 ),
                 "parameters": {
                     "type": "OBJECT",
@@ -70,7 +71,7 @@ CHAT_TOOLS: list[dict[str, Any]] = [
 ]
 
 
-_BLOCKED_TABLES = {"collector_state"}  # enthaelt OAuth-Tokens (Spotify) – nie an die KI geben
+_BLOCKED_TABLES = {"collector_state"}  # enthält OAuth-Tokens (Spotify) – nie an die KI geben
 _ALLOWED_ACTIONS = {
     sqlite3.SQLITE_SELECT,
     sqlite3.SQLITE_READ,
@@ -156,12 +157,12 @@ async def ask_media_ai(message: str, history: list[dict[str, str]] | None = None
     system_prompt = (
         "Du bist der persönliche KI-Assistent direkt in der lokalen 'Media DNA'-App des Nutzers. "
         f"Aktuelles Datum/Uhrzeit: {now_local}.\n"
-        "Du kannst Fragen zu allen gespeicherten Medien- & Discord-Daten exakt beantworten und passende Empfehlungen geben.\n"
+        "Du kannst Fragen zu allen gespeicherten Medien-, Twitch- & Discord-Daten exakt beantworten und passende Empfehlungen geben.\n"
         "Regeln:\n"
         "- Rate NIEMALS Zahlen, Stunden, Daten oder Rankings – nutze immer 'query_database', um die echten Fakten aus SQLite zu holen.\n"
-        "- Bei Musik/Songs: beachte, dass Daten sowohl aus 'listenbrainz' als auch aus 'spotify' kommen koennen (media_type = 'music').\n"
-        "- Bei Empfehlungen: nutze 'get_taste_profile' (und optional 'query_database' fuer kuerzliche Favoriten) und schlage konkrete, treffsichere Titel vor, die der Nutzer noch nicht konsumiert hat.\n"
-        "- Antworte locker, direkt, klar strukturiert und auf Deutsch – kein aufgeblaehtes KI-Geschwafel.\n\n"
+        "- Bei Musik/Songs: beachte, dass Daten sowohl aus 'listenbrainz' als auch aus 'spotify' kommen können (media_type = 'music').\n"
+        "- Bei Empfehlungen: nutze 'get_taste_profile' (und optional 'query_database' für kürzliche Favoriten) und schlage konkrete, treffsichere Titel vor, die der Nutzer noch nicht konsumiert hat.\n"
+        "- Antworte locker, direkt, klar strukturiert und auf Deutsch – kein aufgeblähtes KI-Geschwafel.\n\n"
         + DB_SCHEMA_HINT
     )
 
@@ -202,7 +203,6 @@ async def ask_media_ai(message: str, history: list[dict[str, str]] | None = None
                 answer = "\n".join(text_parts).strip() or "Ich konnte leider keine Antwort formulieren."
                 return {"answer": answer, "model": model, "tools_used": tools_used}
 
-            # Modell-Turn unveraendert uebernehmen (erhaelt eventuelle thoughtSignature-Felder)
             contents.append(model_content)
 
             response_parts: list[dict[str, Any]] = []

@@ -33,7 +33,8 @@ export default function DiscordPage({ embedded = false }: { embedded?: boolean }
   const [year, setYear] = useState<number | null>(null)
   const [scope, setScope] = useState<DiscordScope>('all')
   const [data, setData] = useState<DiscordStatsResponse | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [reloadTick, setReloadTick] = useState(0)
+  const [loadedKey, setLoadedKey] = useState<string | null>(null)
   const [importing, setImporting] = useState(false)
   const [showImportPanel, setShowImportPanel] = useState(false)
   const [zipPathInput, setZipPathInput] = useState('')
@@ -43,22 +44,27 @@ export default function DiscordPage({ embedded = false }: { embedded?: boolean }
   const [placeTab, setPlaceTab] = useState<PlaceTab>('servers')
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
-  const load = useCallback(async (yr: number | null, sc: DiscordScope) => {
-    setLoading(true)
-    setError(null)
-    try {
-      const res = await getDiscordStats({ year: yr, scope: sc })
-      setData(res)
-    } catch (err) {
-      setError(errorMessage(err))
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+  const reqKey = `${year ?? 'all'}:${scope}:${reloadTick}`
+  const loading = loadedKey !== reqKey
 
   useEffect(() => {
-    void load(year, scope)
-  }, [year, scope, load])
+    let cancelled = false
+    void (async () => {
+      try {
+        const res = await getDiscordStats({ year, scope })
+        if (cancelled) return
+        setData(res)
+        setError(null)
+      } catch (err) {
+        if (!cancelled) setError(errorMessage(err))
+      } finally {
+        if (!cancelled) setLoadedKey(reqKey)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [year, scope, reqKey])
 
   const handleFileUpload = useCallback(
     async (file: File) => {
@@ -76,14 +82,14 @@ export default function DiscordPage({ embedded = false }: { embedded?: boolean }
         )
         setShowImportPanel(false)
         setYear(null)
-        await load(null, scope)
+        setReloadTick((n) => n + 1)
       } catch (err) {
         setError(errorMessage(err))
       } finally {
         setImporting(false)
       }
     },
-    [load, scope, t],
+    [t],
   )
 
   const handlePathImport = useCallback(async () => {
@@ -100,13 +106,13 @@ export default function DiscordPage({ embedded = false }: { embedded?: boolean }
       setShowImportPanel(false)
       setZipPathInput('')
       setYear(null)
-      await load(null, scope)
+      setReloadTick((n) => n + 1)
     } catch (err) {
       setError(errorMessage(err))
     } finally {
       setImporting(false)
     }
-  }, [zipPathInput, load, scope, t])
+  }, [zipPathInput, t])
 
   const renderImporterBox = () => (
     <Panel title="Discord Recap" note={t('discord.panelNote')}>

@@ -38,24 +38,37 @@ export default function ReleaseRadarPage() {
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const load = useCallback(async (force: boolean) => {
-    if (force) setRefreshing(true)
-    else setLoading(true)
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      try {
+        const res = await getRadar(false)
+        if (cancelled) return
+        setData(res)
+        setError(null)
+      } catch (err) {
+        if (!cancelled) setError(errorMessage(err))
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const refresh = useCallback(async () => {
+    setRefreshing(true)
     setError(null)
     try {
-      const res = await getRadar(force)
+      const res = await getRadar(true)
       setData(res)
     } catch (err) {
       setError(errorMessage(err))
     } finally {
-      setLoading(false)
       setRefreshing(false)
     }
   }, [])
-
-  useEffect(() => {
-    void load(false)
-  }, [load])
 
   if (loading && !data) {
     return (
@@ -113,7 +126,7 @@ export default function ReleaseRadarPage() {
           <button
             type="button"
             disabled={refreshing}
-            onClick={() => void load(true)}
+            onClick={() => void refresh()}
             className="inline-flex items-center gap-2 rounded-sm border border-hairline px-3 py-1.5 text-xs text-ink hover:bg-raised disabled:opacity-60"
           >
             {refreshing ? <Spinner /> : null}

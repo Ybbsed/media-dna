@@ -51,7 +51,7 @@ export function ActivityHeatmap({ cells }: { cells: HeatmapCell[] }) {
   }
 
   const hoveredCell = hovered ? cellMap.get(`${hovered.weekday}-${hovered.hour}`) : null
-  const cellRadius = Boolean(skin.sharp) ? 'rounded-[1px]' : 'rounded-[4px]'
+  const cellRadius = skin.sharp ? 'rounded-[1px]' : 'rounded-[4px]'
 
   return (
     <div className="space-y-3">

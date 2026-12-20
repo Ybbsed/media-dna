@@ -32,26 +32,28 @@ export default function DiscoveryPage() {
     { value: 'youtube', label: mediaLabel('youtube') },
   ]
 
-  const loadLatest = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const res = await getLatestDiscovery()
-      setData(res)
-      if (res.batch) {
-        setMode(res.batch.mode)
-        setMediaFilter(res.batch.media_filter)
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      try {
+        const res = await getLatestDiscovery()
+        if (cancelled) return
+        setData(res)
+        if (res.batch) {
+          setMode(res.batch.mode)
+          setMediaFilter(res.batch.media_filter)
+        }
+        setError(null)
+      } catch (err) {
+        if (!cancelled) setError(errorMessage(err))
+      } finally {
+        if (!cancelled) setLoading(false)
       }
-    } catch (err) {
-      setError(errorMessage(err))
-    } finally {
-      setLoading(false)
+    })()
+    return () => {
+      cancelled = true
     }
   }, [])
-
-  useEffect(() => {
-    void loadLatest()
-  }, [loadLatest])
 
   const onGenerate = useCallback(async () => {
     setGenerating(true)
